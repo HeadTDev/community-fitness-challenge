@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Community Fitness Challenge – Audit (2026-12-16)</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f6f4;
+    --surface: #ffffff;
+    --text: #191919;
+    --text-2: #666666;
+    --hair: #e7e7e7;
+    --axis: #c2c2c2;
+    --accent: #257de0;
+    --code-bg: #f0f0ee;
+    --critical: #dc3c3d;
+    --serious: #f18a59;
+    --warning: #fbb315;
+    --low: #9a9a9a;
+    --good: #006c10;
+    --ring: rgba(11,11,11,0.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --bg: #111111; --surface: #191919; --text: #efefef; --text-2: #9c9c9c;
+      --hair: #303030; --axis: #474747; --accent: #338ced; --code-bg: #242424;
+      --low: #7a7a7a; --good: #53c556; --ring: rgba(255,255,255,0.10);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #111111; --surface: #191919; --text: #efefef; --text-2: #9c9c9c;
+    --hair: #303030; --axis: #474747; --accent: #338ced; --code-bg: #242424;
+    --low: #7a7a7a; --good: #53c556; --ring: rgba(255,255,255,0.10);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  code { font: 12.5px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace;
+         background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); padding: 14px; border-radius: 8px; overflow-x: auto;
+        font: 12.5px/1.45 ui-monospace, Consolas, monospace; }
+  a { color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1320px; margin: 0 auto; }
+  nav.toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 24px 18px;
+            border-right: 1px solid var(--hair); font-size: 14px; }
+  nav.toc b { display: block; margin-bottom: 10px; }
+  nav.toc a { display: block; color: var(--text-2); text-decoration: none; padding: 4px 8px; border-radius: 6px; }
+  nav.toc a:hover { background: var(--code-bg); color: var(--text); }
+  main { padding: 28px 36px 80px; min-width: 0; }
+  header h1 { margin: 0 0 4px; font-size: 26px; }
+  header .meta { color: var(--text-2); font-size: 14px; }
+  section { margin-top: 40px; }
+  section > h2 { font-size: 20px; border-bottom: 1px solid var(--hair); padding-bottom: 6px; }
+  .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 16px 18px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 18px; }
+  .tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px;
+          border-top: 4px solid var(--c); cursor: pointer; text-align: left; color: var(--text); font: inherit; }
+  .tile:hover { box-shadow: 0 0 0 2px var(--c); }
+  .tile .n { font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .tile .l { color: var(--text-2); font-size: 13px; }
+  .verdict { margin-top: 18px; border-left: 4px solid var(--accent); }
+  ol.top li { margin: 6px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--surface); }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--text-2); }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--ring); border-radius: 10px; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600;
+           padding: 1px 8px; border-radius: 999px; white-space: nowrap; color: #0b0b0b; }
+  .b-Kritikus { background: var(--critical); color: #ffffff; }
+  .b-Magas { background: var(--serious); }
+  .b-Közepes { background: var(--warning); }
+  .b-Alacsony { background: var(--low); color: #ffffff; }
+  .idtag { font: 600 12.5px ui-monospace, Consolas, monospace; color: var(--text-2); }
+  .ok { color: var(--good); font-weight: 600; }
+  .no { color: var(--critical); font-weight: 600; }
+  .part { color: #b7791f; font-weight: 600; }
+  :root[data-theme="dark"] .part { color: var(--warning); }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+  .filters button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+                    border: 1px solid var(--axis); background: var(--surface); color: var(--text); }
+  .filters button[aria-pressed="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
+  .filters input { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px; min-width: 220px;
+                   border: 1px solid var(--axis); background: var(--surface); color: var(--text); }
+  .filters .count { color: var(--text-2); font-size: 13px; margin-left: auto; }
+  details.f { background: var(--surface); border: 1px solid var(--ring); border-left: 4px solid var(--c);
+              border-radius: 8px; margin: 8px 0; }
+  details.f summary { cursor: pointer; padding: 10px 14px; display: flex; gap: 10px; align-items: center;
+                      list-style: none; }
+  details.f summary::-webkit-details-marker { display: none; }
+  details.f summary::before { content: "▸"; color: var(--text-2); transition: transform .15s; }
+  details.f[open] summary::before { transform: rotate(90deg); }
+  details.f .body { padding: 0 16px 14px 38px; font-size: 14.5px; }
+  details.f .body p { margin: 6px 0; }
+  details.f .k { color: var(--text-2); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .03em; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .timeline { list-style: none; padding: 0; margin: 0; position: relative; }
+  .timeline li { position: relative; padding: 0 0 18px 28px; }
+  .timeline li::before { content: ""; position: absolute; left: 7px; top: 6px; width: 10px; height: 10px;
+                         border-radius: 50%; background: var(--accent); }
+  .timeline li::after { content: ""; position: absolute; left: 11px; top: 18px; bottom: 0; width: 2px; background: var(--hair); }
+  .timeline li:last-child::after { display: none; }
+  .timeline .d { color: var(--text-2); font-size: 13px; }
+  .check li { list-style: none; margin: 8px 0; }
+  .check label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .check input { margin-top: 4px; }
+  .note { color: var(--text-2); font-size: 13.5px; }
+  .themebtn { float: right; font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 8px;
+              border: 1px solid var(--axis); background: var(--surface); color: var(--text); cursor: pointer; }
+  .rec { border-left: 4px solid var(--good); }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--hair); }
+    main { padding: 20px 16px 60px; }
+  }
+  @media print {
+    nav.toc, .filters, .themebtn { display: none; }
+    .layout { grid-template-columns: 1fr; }
+    details.f { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Tartalomjegyzék">
+  <b>Tartalom</b>
+  <a href="#osszefoglalo">1. Összefoglaló</a>
+  <a href="#allapot">2. Hol tart a projekt</a>
+  <a href="#erossegek">3. Erősségek</a>
+  <a href="#findings">4. Megállapítások (49)</a>
+  <a href="#env">4+. Env-kulcs leképezés</a>
+  <a href="#architektura">5. Felépítés: mi a rossz</a>
+  <a href="#teendok">6. Backend teendők</a>
+  <a href="#devplan">7. Devplan realitás</a>
+  <a href="#stack">8. Stack elemzés</a>
+  <a href="#mac">9. Kell-e Mac?</a>
+  <a href="#jog">10. Store / GDPR</a>
+  <a href="#roadmap">11. Új roadmap</a>
+  <a href="#kovetkezo">12. Mielőtt folytatod</a>
+  <a href="#modszertan">Módszertan, korlátok</a>
+  <p class="note" style="margin-top:18px">Részletes szöveg: <a href="AUDIT.md">AUDIT.md</a> (ugyanazok az ID-k).</p>
+</nav>
+
+<main>
+<header>
+  <button class="themebtn" id="themebtn" type="button">Téma váltása</button>
+  <h1>Community Fitness Challenge – audit</h1>
+  <div class="meta">2026-12-16 · <code>main @ 28cb959</code> (utolsó commit 2026-04-16) · kódolvasás + futtatásos ellenőrzés (build, tesztek, compose, élő próbák)</div>
+</header>
+
+<section id="osszefoglalo">
+  <h2>1. Összefoglaló</h2>
+  <div class="tiles" role="group" aria-label="Megállapítások súlyosság szerint (kattintásra szűr)">
+    <button class="tile" style="--c:var(--critical)" data-jump="Kritikus"><div class="n" id="n-Kritikus">–</div><div class="l">▲ Kritikus</div></button>
+    <button class="tile" style="--c:var(--serious)" data-jump="Magas"><div class="n" id="n-Magas">–</div><div class="l">◆ Magas</div></button>
+    <button class="tile" style="--c:var(--warning)" data-jump="Közepes"><div class="n" id="n-Közepes">–</div><div class="l">● Közepes</div></button>
+    <button class="tile" style="--c:var(--low)" data-jump="Alacsony"><div class="n" id="n-Alacsony">–</div><div class="l">○ Alacsony</div></button>
+    <button class="tile" style="--c:var(--accent)" data-jump="all"><div class="n" id="n-all">–</div><div class="l">Összes megállapítás</div></button>
+  </div>
+
+  <div class="card verdict" style="margin-top:18px">
+    <p style="margin-top:0"><b>Röviden:</b> a backend alapjai rendben vannak: tiszta rétegzés, paraméterezett SQL, tranzakció a join-nál, jó DB constraint-ek. Production-kész viszont még nincs. Van benne néhány <b>valódi logikai hiba</b>, néhány <b>fail-open biztonsági alapértelmezés</b>, és az infrastruktúra <b>túl van méretezve</b> egy nulla felhasználós MVP-hez. A legnagyobb gond a tervben van: <b>az Android teljesen hiányzik belőle</b>.</p>
+  </div>
+
+  <ol class="top">
+    <li><b>Android nincs a tervben</b> (0 említés). A 35–65. nap SwiftUI/HealthKit-only. <b>Előbb a mobil stackről kell dönteni.</b> <span class="idtag">PLAN-01</span></li>
+    <li><b>Bárki admin tokent kérhet</b> a <code>/auth/register-dev</code>-en, mert az <code>APP_ENV</code> alapértéke <code>development</code>. <span class="idtag">SEC-01</span></li>
+    <li><b>Ha valaki kilép egy challenge-ből, eltűnik a leaderboard:</b> a kilépés törli a Redis ZSET-et, és a fallback nem lép életbe. <span class="idtag">BUG-01</span></li>
+    <li><b>Nem lehet olyan naplót beküldeni, amiben bármelyik metrika 0</b> (<code>binding:"required"</code> int mezőn). <span class="idtag">BUG-02</span></li>
+    <li><b>Az időzóna-kezelés hibás:</b> UTC napváltás. Budapesten éjfél és 01:00/02:00 között a napló rossz napra kerül, vagy „future date” hibát ad. <span class="idtag">BUG-03</span></li>
+    <li><b>Ugyanaz az adat 2–3 helyen él</b> (DB, Redis, számolt érték), outbox nélküli dual-write-tal. <span class="idtag">ARCH-01</span></li>
+    <li><b>Nincs út az élesítéshez:</b> csak dev Dockerfile van, a terv „működik localban”-nal zárul. <span class="idtag">OPS-01</span></li>
+    <li><b>Az env-kulcsok nem egyeznek:</b> a Build Config sablon kulcsait a kód nem olvassa, így egy áthozott <code>.env</code> csendben hatástalan lehet. <span class="idtag">OPS-02</span></li>
+    <li><b>A dev stack tiszta gépen nem indul el</b> (futtatva igazolva). Valószínű ok (nem igazolt): a pineletlen <code>postgres:18-alpine</code> és <code>localstack-pro:latest</code> azóta inkompatibilisen változott, a Windows-checkout CRLF-je pedig eltöri az init scriptet. <span class="idtag">OPS-07</span></li>
+    <li><b>Piros tesztek:</b> egy unit teszt dátum miatt elavult (a CI ma piros lenne), az integrációs tesztek március óta nem futnak le. <span class="idtag">TEST-04</span></li>
+    <li><b>Stack:</b> a Go maradjon. A Redis, az SQS, a LocalStack Pro és a WS az MVP-ből kihagyható. Mobilra cross-platform (Expo/React Native, vagy Flutter).</li>
+    <li><b>Mac:</b> natív SwiftUI-hoz kötelező. Expo mellett nem kötelező, de a release előtt ajánlott.</li>
+  </ol>
+</section>
+
+<section id="allapot">
+  <h2>2. Hol tart a projekt</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Terület</th><th>Terv</th><th>Valós állapot</th></tr></thead>
+    <tbody>
+      <tr><td>Dev környezet (Docker, PG, Redis, LocalStack, nginx)</td><td>DONE</td><td><span class="part">◐ tiszta gépen nem indul</span> (OPS-07). Override-dal fut, dev-only, LocalStack <b>Pro</b>-t igényel</td></tr>
+      <tr><td>Migrációk (9 db)</td><td>DONE</td><td><span class="ok">✔</span> saját migrátor, kisebb hibákkal (BUG-13)</td></tr>
+      <tr><td>User, profil, avatar</td><td>DONE</td><td><span class="ok">✔</span> SEC-05-tel</td></tr>
+      <tr><td>Auth</td><td>DONE</td><td><span class="part">◐ csak dev-auth</span>: nincs Apple/Google login, a refresh nem visszavonható</td></tr>
+      <tr><td>Challenge, join/leave, prize</td><td>DONE</td><td><span class="ok">✔</span> BUG-04, SEC-08, BUG-11-gyel</td></tr>
+      <tr><td>Daily log, scoring</td><td>DONE</td><td><span class="part">◐</span> BUG-02, 03, 05, 06, 07, 09</td></tr>
+      <tr><td>Leaderboard (Redis + PG fallback)</td><td>DONE</td><td><span class="no">✘ BUG-01</span>: leave után hibás (élőben reprodukálva; a saját verifier fallback-ellenőrzése is bukik)</td></tr>
+      <tr><td>Worker (SQS)</td><td>DONE</td><td><span class="part">◐</span> csak a <code>send_email</code> működik, a <code>log_submitted</code> no-op</td></tr>
+      <tr><td>WebSocket</td><td>placeholder</td><td><span class="no">✘</span> 426-ot ad vissza</td></tr>
+      <tr><td>Notification, anti-cheat, GDPR delete</td><td>54., 58., 63. nap</td><td><span class="no">✘</span> nincs kész</td></tr>
+      <tr><td>Challenge-életciklus, díjkiosztás</td><td><b>nincs a tervben</b></td><td><span class="no">✘</span></td></tr>
+      <tr><td>Production deploy</td><td>„jövőre”</td><td><span class="no">✘</span></td></tr>
+      <tr><td>Push (APNs/FCM)</td><td><b>nincs a tervben</b></td><td><span class="no">✘</span></td></tr>
+      <tr><td>iOS app</td><td>35–65. nap</td><td><span class="no">✘</span> nem kezdődött el</td></tr>
+      <tr><td><b>Android app</b></td><td><b>nincs a tervben</b></td><td><span class="no">✘</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Méret: kb. 7 150 sor Go (tesztek nélkül kb. 5 300), 49 commit. Az 1–34. „tervnap” <b>9 commit-napon</b> készült el, 2026-03-19 és 04-16 között, AI-asszisztenciával. Azóta kb. 8 hónapja nincs commit. A „tervnap” tehát nem naptári nap, és a hátralévő munka (mobil UI, store, valódi eszközös teszt) nem gyorsítható ugyanígy.</p>
+</section>
+
+<section id="erossegek">
+  <h2>3. Erősségek</h2>
+  <div class="grid2">
+    <div class="card"><b>Szerkezet</b><ul>
+      <li>Tiszta rétegzés: models, repository interfészek, adapterek, handlerek, DI</li>
+      <li>Egységes JSON válaszboríték, request ID, <code>slog</code></li>
+      <li>Szerver timeoutok, graceful shutdown</li></ul></div>
+    <div class="card"><b>Adat és logika</b><ul>
+      <li>Paraméterezett SQL mindenhol</li>
+      <li><code>SELECT … FOR UPDATE</code> a join kapacitás-ellenőrzésnél</li>
+      <li><code>UNIQUE</code> és <code>CHECK</code> constraint-ek a <code>daily_logs</code>-on</li>
+      <li>Verziózott scoring, determinisztikus fixture-rel</li></ul></div>
+    <div class="card"><b>Biztonság és üzemeltetés</b><ul>
+      <li>JWT <code>token_use</code> és HMAC algoritmus-ellenőrzés</li>
+      <li>Leaderboard rebuild atomikus <code>RENAME</code>-mel</li>
+      <li>SQS DLQ</li>
+      <li>Service unit tesztek, napi elfogadási kritériumok a tervben</li></ul></div>
+  </div>
+  <p class="note">Sok „Senior tip” komment áll fail-open alapértelmezések mellett. Ez nem kritika: azt mutatja, hogy az AI-generált kódot <b>elfogadási tesztekkel</b> kell ellenőrizni. A BUG-01-et és a BUG-02-t egy-egy endpoint-teszt azonnal elkapta volna.</p>
+</section>
+
+<section id="findings">
+  <h2>4. Megállapítások</h2>
+  <div class="filters" role="toolbar" aria-label="Szűrők">
+    <span class="note">Súlyosság:</span>
+    <button type="button" data-sev="all" aria-pressed="true">Mind</button>
+    <button type="button" data-sev="Kritikus" aria-pressed="false">Kritikus</button>
+    <button type="button" data-sev="Magas" aria-pressed="false">Magas</button>
+    <button type="button" data-sev="Közepes" aria-pressed="false">Közepes</button>
+    <button type="button" data-sev="Alacsony" aria-pressed="false">Alacsony</button>
+  </div>
+  <div class="filters" role="toolbar" aria-label="Kategória szűrő">
+    <span class="note">Kategória:</span>
+    <button type="button" data-cat="all" aria-pressed="true">Mind</button>
+    <button type="button" data-cat="SEC" aria-pressed="false">Biztonság</button>
+    <button type="button" data-cat="BUG" aria-pressed="false">Logikai hiba</button>
+    <button type="button" data-cat="ARCH" aria-pressed="false">Architektúra</button>
+    <button type="button" data-cat="OPS" aria-pressed="false">Üzemeltetés</button>
+    <button type="button" data-cat="TEST" aria-pressed="false">Teszt</button>
+    <button type="button" data-cat="DOC" aria-pressed="false">Dokumentáció</button>
+    <button type="button" data-cat="PLAN" aria-pressed="false">Devplan</button>
+    <input type="search" id="q" placeholder="Keresés (pl. leaderboard, jwt)…" aria-label="Keresés">
+    <button type="button" id="expand">Mind kinyit</button>
+    <span class="count" id="count"></span>
+  </div>
+  <noscript><p>A szűrhető lista JavaScriptet igényel. A teljes szöveg: <a href="AUDIT.md">AUDIT.md</a>.</p></noscript>
+  <div id="list"></div>
+
+  <h3 id="env" style="margin-top:28px">Env-kulcs leképezés (OPS-02): a <code>.env</code> áthozatalához</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Build Config sablon</th><th>Amit a kód olvas</th><th>Megjegyzés</th></tr></thead>
+    <tbody>
+      <tr><td><code>POSTGRES_HOST/PORT/DB/USER/PASSWORD</code></td><td><code>DB_HOST/PORT/NAME/USER/PASSWORD</code></td><td><span class="no">más név</span>, ezért hatástalan</td></tr>
+      <tr><td><code>DATABASE_URL</code></td><td>–</td><td>nincs használva</td></tr>
+      <tr><td><code>REDIS_URL</code></td><td><code>REDIS_HOST</code>, <code>REDIS_PORT</code></td><td>más formátum</td></tr>
+      <tr><td><code>JWT_ACCESS/REFRESH_TOKEN_TTL</code></td><td>– (hardcode, <code>app.go:52</code>)</td><td>hatástalan</td></tr>
+      <tr><td><code>AWS_REGION</code></td><td><code>AWS_DEFAULT_REGION</code></td><td>más név</td></tr>
+      <tr><td><code>S3_BUCKET</code>, <code>SQS_QUEUE_NAME</code>, <code>SES_SENDER_EMAIL</code></td><td>– (hardcode)</td><td>hatástalan</td></tr>
+      <tr><td><code>APP_ENV</code></td><td><code>APP_ENV</code></td><td><span class="ok">egyezik</span>, de a compose nem adja át az <code>api</code>-nak</td></tr>
+      <tr><td>–</td><td><code>S3_PUBLIC_URL</code></td><td>a compose nem adja át, ezért a <code>localhost:4566</code> marad, és <b>valódi telefonon a képek nem töltődnek be</b></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">A repó <code>.env.example</code>-je (<code>DB_*</code>) egyezik a kóddal. <b>Ehhez igazítsd az áthozott .env-et.</b> A compose a <b>gyökér</b> <code>.env</code>-ből interpolál, a Go app (<code>godotenv</code>) viszont a <code>backend/.env</code>-ből olvas. Szűkítsd egyre.</p>
+  <p class="note"><b>Futtatás után:</b> az áthozott gyökér <code>.env</code> kulcsai megfelelnek a kódnak, <code>backend/.env</code> nincs. Hiányzik az <code>APP_ENV</code> és az <code>S3_PUBLIC_URL</code>. Csapda: a <code>DB_PORT</code>, a <code>REDIS_PORT</code> és az <code>API_PORT</code> egyszerre host publish port és konténeren belüli csatlakozási port. Gyakorlati ütközés csak az <code>API_PORT</code>-nál várható (a DB és a Redis publikálása halott), és ha azt átírod, az nginx és a verifier továbbra is a 8080-at keresi. Most mindhárom a default értéken áll.</p>
+</section>
+
+<section id="architektura">
+  <h2>5. Mi van rosszul felépítve, és hogyan csinálná egy profi</h2>
+  <div class="grid2">
+    <div class="card"><b>1. Infrastruktúra a termék előtt</b><p>A terv első harmada AWS-emuláció, queue, cache és proxy. Közben egyetlen valódi user sem tud bejelentkezni, és mobil kliens sincs.</p></div>
+    <div class="card"><b>2. Elosztott rendszer egy fejlesztőre</b><p>API, worker és WS külön binárisok, Redis, SQS és PG között dual-write. Minden extra komponens új hibamód (BUG-01). A profi MVP <b>moduláris monolit</b>.</p></div>
+    <div class="card"><b>3. A kliens-szerver szerződés nincs tisztázva</b><p>Időzóna, dátumformátum, lapozás, hibakódok, health-forrás modell. Ezeket <b>a mobil előtt</b> kell rögzíteni, OpenAPI-ban.</p></div>
+    <div class="card"><b>4. A bizalmi határ rossz helyen van</b><p>Kliensoldali metrikákra épül a verseny és a díj. Ekkor a plauzibilitás-ellenőrzés, a backfill-tilalom, a forrásadatok tárolása és a moderáció <b>alapfunkció</b>.</p></div>
+    <div class="card"><b>5. Hiányzó életciklus és díjlogika</b><p>A „challenge díjakkal” termék lényege a lezárás és a díjazás. Ez sem a kódban, sem a tervben nincs meg.</p></div>
+  </div>
+  <h3>Javasolt MVP célarchitektúra</h3>
+<pre>                ┌──────────────────────────────┐
+ iOS / Android  │   1 Go bináris (moduláris)   │
+ (1 kódbázis) ──►  HTTP API (OpenAPI)          │
+   HTTPS        │  + háttér-worker (River)     │──► Postgres (EU, managed)
+                │  + ütemező (életciklus)      │     - minden állapot
+                └──────────┬───────────────────┘     - job queue (River)
+                           │                          - leaderboard (index)
+                           ├──► Objektumtár (S3 / R2) – presigned upload
+                           ├──► Push: FCM (+APNs)
+                           └──► E-mail (később)</pre>
+  <p><b>Kimarad az MVP-ből:</b> Redis, SQS, LocalStack, WS service, nginx. <b>Eszközök:</b> <code>goose</code>/<code>golang-migrate</code>, <code>sqlc</code> (opcionális), <code>River</code>, <code>testcontainers-go</code>, <code>golangci-lint</code>, <code>oapi-codegen</code>/<code>huma</code>.</p>
+</section>
+
+<section id="teendok">
+  <h2>6. Backend teendők prioritás szerint</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Teendő</th><th>Megoldja</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>Indítható dev stack: pinelt image-ek, PG18 mount/<code>PGDATA</code>, <code>curl</code> nélküli healthcheck, <code>.gitattributes</code></td><td>OPS-07</td></tr>
+      <tr><td class="num">2</td><td>Zöld tesztek: relatív dátumok, integrációs fixture-ök, külön teszt-queue</td><td>TEST-04</td></tr>
+      <tr><td class="num">3</td><td>Fail-closed config: <code>LoadConfig() (*Config, error)</code>, kötelező secretek, ismeretlen <code>APP_ENV</code> esetén hiba</td><td>SEC-01, SEC-02, OPS-02</td></tr>
+      <tr><td class="num">4</td><td><code>register-dev</code> explicit flag mögé, participant role-lal</td><td>SEC-01</td></tr>
+      <tr><td class="num">5</td><td><code>X-Verifier-ID</code> törlése, <code>SetTrustedProxies</code>, <code>Recovery</code> előre, per-user limit</td><td>SEC-03</td></tr>
+      <tr><td class="num">6</td><td><code>required</code> tag levétele az int metrikákról, handler teszt</td><td>BUG-02</td></tr>
+      <tr><td class="num">7</td><td>Redis leaderboard és napi lock elhagyása (vagy javítása), index <code>(challenge_id, current_score DESC, user_id)</code></td><td>BUG-01, BUG-07, ARCH-01</td></tr>
+      <tr><td class="num">8</td><td>Napló insert és score update egy tx-ben, egységes score típus</td><td>BUG-05, BUG-06</td></tr>
+      <tr><td class="num">9</td><td>Célzott <code>UPDATE</code> a cover uploadnál</td><td>BUG-04</td></tr>
+      <tr><td class="num">10</td><td>Helyi <code>YYYY-MM-DD</code> + user timezone, csak ma/tegnap</td><td>BUG-03, BUG-09</td></tr>
+      <tr><td class="num">11</td><td>Tipizált domain hibák és egy <code>mapError</code></td><td>BUG-11, SEC-07, ARCH-03</td></tr>
+      <tr><td class="num">12</td><td>Draft-szűrés és kurzor-lapozás</td><td>SEC-08, ARCH-07</td></tr>
+      <tr><td class="num">13</td><td>Életciklus: státusz a dátumokból, plusz finalize job</td><td>BUG-08</td></tr>
+      <tr><td class="num">14</td><td>Outbox/River, fan-out a workerben</td><td>ARCH-01, ARCH-04</td></tr>
+      <tr><td class="num">15</td><td>Apple + Google ID token (JWKS), DB session, forgatott refresh</td><td>SEC-04, BUG-15</td></tr>
+      <tr><td class="num">16</td><td>Prod Dockerfile, TLS-képes DB/Redis config, EU régió</td><td>OPS-01, OPS-03</td></tr>
+      <tr><td class="num">17</td><td>CI: gofmt, vet, lint, race, Postgres service</td><td>TEST-01</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="devplan">
+  <h2>7. Reális-e a devplan?</h2>
+  <div class="grid2">
+    <div class="card"><span class="badge b-Kritikus">▲ Kritikus</span> <span class="idtag">PLAN-01</span><p><b>Android: 0 említés.</b> A 35–65. nap SwiftUI, SwiftData, HealthKit és XCTest. A cél (iOS + Android) szempontjából a terv második felét újra kell írni.</p></div>
+    <div class="card"><span class="badge b-Magas">◆ Magas</span> <span class="idtag">PLAN-02</span><p><b>Hiányzik:</b> élesítés, push, store-folyamat (TestFlight, privacy label, Data safety, health deklarációk), jog/GDPR, Health Connect, Google Sign-In, moderáció, crash reporting, lokalizáció.</p></div>
+    <div class="card"><span class="badge b-Közepes">● Közepes</span> <span class="idtag">PLAN-03</span><p><b>Optimista napok:</b> offline szinkron 1 nap (reálisan 3–5), Sign in with Apple + prod 1 nap (reálisan 3–5), HealthKit 2 nap (két platformon 1–2 hét).</p></div>
+    <div class="card"><span class="badge b-Közepes">● Közepes</span> <span class="idtag">PLAN-04</span><p><b>A „Backend MVP kész” félrevezető:</b> a valódi auth, a WS, a notifikáció, az anti-cheat, az életciklus, a GDPR és a deploy hiányzik, és a mobil fázisok közé szórva jönne.</p></div>
+  </div>
+  <h3>Becslés <span class="note">(szakmai becslés, tervnap = 4–6 fókuszált óra)</span></h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Munkacsomag</th><th style="text-align:right">Tervnap</th></tr></thead>
+    <tbody>
+      <tr><td>Backend javítás és egyszerűsítés</td><td class="num">8–12</td></tr>
+      <tr><td>Valódi auth (Apple + Google) és staging deploy</td><td class="num">6–10</td></tr>
+      <tr><td>Mobil alap, cross-platform</td><td class="num">20–30</td></tr>
+      <tr><td>Health integráció (2 platform) és plauzibilitás</td><td class="num">8–14</td></tr>
+      <tr><td>Push, értesítések, creator flow</td><td class="num">8–12</td></tr>
+      <tr><td>GDPR/jog, store-beadás, béta, polish</td><td class="num">10–20</td></tr>
+      <tr><td><b>Összesen</b></td><td class="num"><b>kb. 60–100</b></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Ez a hátralévő 31 tervnap kb. 2–3-szorosa, de két platformot és tényleges store-kiadást fed le. Natív kétplatformos fejlesztésnél a mobil sorok nagyjából duplázódnak.</p>
+</section>
+
+<section id="stack">
+  <h2>8. Optimálisabb stack?</h2>
+  <h3>8.1 Backend: a Go maradjon, a körítés egyszerűsödjön</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Komponens</th><th>Most</th><th>MVP javaslat</th><th>Miért</th></tr></thead>
+    <tbody>
+      <tr><td>Nyelv/framework</td><td>Go + Gin</td><td><b>Marad</b></td><td>A hibák nem nyelvi eredetűek</td></tr>
+      <tr><td>Adatbázis</td><td>Postgres</td><td><b>Marad</b>, managed, EU</td><td>Egy igazságforrás</td></tr>
+      <tr><td>Leaderboard</td><td>Redis ZSET + PG fallback</td><td>Csak PG + index</td><td>Napi 1 írás/fő. Megszűnik a BUG-01 osztály</td></tr>
+      <tr><td>Napi lock</td><td>Redis SETNX</td><td>Törlés</td><td>A DB UNIQUE elég (BUG-07)</td></tr>
+      <tr><td>Rate limit</td><td>Redis</td><td>In-process vagy edge</td><td>Egy példánynál elég</td></tr>
+      <tr><td>Queue</td><td>SQS (LocalStack)</td><td>River (Postgres)</td><td>Tranzakcionális enqueue = outbox</td></tr>
+      <tr><td>Push</td><td>–</td><td>FCM vagy Expo Push</td><td>Hiányzik a tervből</td></tr>
+      <tr><td>Fájlok</td><td>S3 (LocalStack)</td><td>S3/R2 presigned, dev-ben MinIO</td><td>Nincs LocalStack Pro függés</td></tr>
+      <tr><td>Valós idő</td><td>WS (placeholder)</td><td>Kimarad: pull-to-refresh + push</td><td>Napi kadenciánál kis érték, nagy komplexitás</td></tr>
+      <tr><td>Proxy/TLS</td><td>nginx</td><td>PaaS vagy Caddy</td><td>Kevesebb konfiguráció</td></tr>
+      <tr><td>Auth</td><td>Saját JWT, dev-only</td><td>Apple + Google (JWKS) + DB session, vagy managed</td><td>Kontroll vs. gyorsaság</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Teljes stackcserét (BaaS-ra) nem javaslok: a meglévő Go backend értékesebb, mint amennyit egy csere megtakarítana.</p>
+
+  <h3>8.2 Mobil: egy fejlesztő, két platform, health adat</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th>Natív ×2</th><th>React Native + Expo</th><th>Flutter</th><th>KMP</th></tr></thead>
+    <tbody>
+      <tr><td>Kódbázis</td><td>2</td><td>1</td><td>1</td><td>1 logika + 1–2 UI</td></tr>
+      <tr><td>Munka két platformra</td><td>~2×</td><td>~1.2–1.4×</td><td>~1.2–1.4×</td><td>~1.4–1.7×</td></tr>
+      <tr><td>HealthKit + Health Connect</td><td>teljes kontroll</td><td>közösségi modulok <i>(ellenőrizendő)</i></td><td><code>health</code> package <i>(ellenőrizendő)</i></td><td>natív, expect/actual</td></tr>
+      <tr><td>iOS build Mac nélkül</td><td><span class="no">✘</span></td><td><span class="ok">✔ EAS Build</span></td><td><span class="part">◐ felhő CI</span></td><td><span class="part">◐ felhő CI</span></td></tr>
+      <tr><td>Windows ARM64 gép</td><td><i>ellenőrizendő</i></td><td><span class="ok">Node/EAS ok</span>, fizikai Android eszköz</td><td><i>ellenőrizendő</i></td><td><i>ellenőrizendő</i></td></tr>
+      <tr><td>Prémium animációk</td><td>legjobb</td><td>jó (Reanimated)</td><td>nagyon jó</td><td>jó</td></tr>
+    </tbody>
+  </table></div>
+  <div class="card rec" style="margin-top:14px">
+    <b>Javaslat: React Native + Expo</b> (development build, EAS Build/Submit). <b>Flutter</b> szoros második.
+    <p>Az Expo mellett szól: iOS build és submit Mac nélkül, ami a Windows ARM64 gépen fontos; HealthKit development builddel (az Expo Go nem elég); push és OTA frissítés; TS-kliens OpenAPI-ból.</p>
+    <p><b>Döntés előtt egy 1–2 napos spike kell:</b> tudja-e a health modul a lépés, aktív energia és aktív perc napi aggregátumát forrás- és <code>wasUserEntered</code>-szűréssel iOS-en és Health Connect-en, illetve kell-e háttérfrissítés. A Health Connect „total calories” és az Apple „active energy” nem ugyanaz, ez a platformok közti méltányosságot is érinti.</p>
+  </div>
+</section>
+
+<section id="mac">
+  <h2>9. Kell-e MacBook?</h2>
+  <div class="grid2">
+    <div class="card"><span class="badge b-Kritikus">Igen</span> <b>Natív SwiftUI (mostani terv)</b><p>Az Xcode csak macOS-en fut. A build, az aláírás, a szimulátor és a HealthKit debug mind Mac-et igényel.</p></div>
+    <div class="card"><span class="badge b-Közepes">Nem kötelező</span> <b>Expo / React Native</b><p>Az EAS Build/Submit felhőben buildel és küld be. Development build telepíthető fizikai iPhone-ra. Ami Mac nélkül elveszik: szimulátor, Xcode-debug, Instruments.</p></div>
+    <div class="card"><span class="badge b-Magas">Erősen ajánlott</span> <b>Flutter / KMP</b><p>Buildelni felhő CI-vel lehet (Codemagic, macOS runner, cloud Mac), de az iOS-specifikus hibák debugolása Mac nélkül nehézkes.</p></div>
+  </div>
+  <p><b>Gyakorlatban:</b> Expo esetén most nem kell. A store-beadás előtti fázisra viszont egy belépő szintű Apple Silicon Mac (pl. Mac mini) sok órát spórol. Mac-től függetlenül kell Apple Developer Program (éves díj), Google Play Console (egyszeri díj), valamint egy fizikai iPhone és egy Android eszköz. <span class="note">Árak: ellenőrizendő.</span></p>
+</section>
+
+<section id="jog">
+  <h2>10. Store, jog, GDPR <span class="note">(tervezési figyelmeztetés, nem jogi tanács)</span></h2>
+  <ul>
+    <li><b>Az egészségügyi adat különleges kategóriájú</b> (GDPR 9. cikk): kifejezett hozzájárulás, adattakarékosság, megőrzési idő, valószínűleg DPIA, <b>EU-s hosting</b> (most <code>us-east-1</code>).</li>
+    <li><b>Apple:</b> HealthKit adat nem mehet hirdetésre. Kell fióktörlés az appon belül. Google login mellé privacy-barát alternatíva kell (Sign in with Apple). Versenyekhez hivatalos szabályzat kell, és jelezni kell, hogy az Apple nem szponzor. <span class="note">(5.1.1, 5.1.3, 4.8, 5.3: ellenőrizendő)</span></li>
+    <li><b>Google Play:</b> Health Connect jogosultság-deklaráció, Data safety, fióktörlés az appban és weben is. <span class="note">(ellenőrizendő)</span></li>
+    <li><b>Valódi értékű díjak:</b> szabályzat, adózás, a promóció jogi kerete. Jogi ellenőrzés kell.</li>
+    <li><b>Leaderboard privacy:</b> becenév vagy valódi név, avatar, kiskorúak.</li>
+  </ul>
+</section>
+
+<section id="roadmap">
+  <h2>11. Javasolt új roadmap</h2>
+  <p><b>Részletes, heti/napi bontású terv:</b> <a href="devplan.html">devplan.html</a> / <a href="DEVPLAN.md">DEVPLAN.md</a>. Ez a fejezet ennek a vázlata; eltérés esetén a devplan az irányadó.</p>
+  <p class="note">Elv: egy „walking skeleton” élesben, minél korábban (TestFlight és Play internal), és arra épül minden más.</p>
+  <ol class="timeline">
+    <li><b>0. Döntések</b> <span class="d">2–4 nap</span><br>Mobil stack spike, health modulok, Android eszköz/emulátor ARM64-en, OpenAPI v0, időzóna-szerződés.</li>
+    <li><b>1. Backend stabilizálás</b> <span class="d">8–12 nap</span><br>A 6. fejezet 1–14. pontja.</li>
+    <li><b>2. Valódi auth és staging</b> <span class="d">6–10 nap</span><br>Apple és Google login, sessionök, prod image, EU hosting, TLS, CI/CD, monitoring alapok.</li>
+    <li><b>3. Mobil walking skeleton</b> <span class="d">10–15 nap</span><br>Login, lista, részletek, join, kézi napló, ranglista, majd TestFlight és Play internal.</li>
+    <li><b>4. Health integráció</b> <span class="d">8–14 nap</span><br>HealthKit és Health Connect, forrásszűrés, plauzibilitás, csak ma/tegnap.</li>
+    <li><b>5. Engagement</b> <span class="d">8–12 nap</span><br>Push, értesítési központ, creator flow, életciklus és díjazás.</li>
+    <li><b>6. Kiadás</b> <span class="d">10–20 nap</span><br>GDPR, jogi szövegek, store listing, béta, polish, akadálymentesség.</li>
+    <li><b>Utána, mért igény szerint</b><br>Élő ranglista (SSE/WS), Redis, külön worker, e-mail.</li>
+  </ol>
+</section>
+
+<section id="kovetkezo">
+  <h2>12. Mielőtt folytatod</h2>
+  <ul class="check">
+    <li><label><input type="checkbox" checked> <span><b>.env áthozatala a <code>.env.example</code> kulcsai szerint</b>: kész, a kulcsok egyeznek. Még hiányzik az <code>APP_ENV</code> és az <code>S3_PUBLIC_URL</code>, és érdemes egy legalább 32 byte-os, véletlenszerű <code>JWT_SECRET</code>.</span></label></li>
+    <li><label><input type="checkbox"> <span><b>Indítható dev stack</b> (OPS-07). E nélkül tiszta gépen semmi nem fut.</span></label></li>
+    <li><label><input type="checkbox"> <span><b>Zöld tesztek</b> (TEST-04), hogy a további javításoknak legyen biztonsági hálója</span></label></li>
+    <li><label><input type="checkbox"> <span><b>Fail-closed auth és config</b> (SEC-01, SEC-02, SEC-03)</span></label></li>
+    <li><label><input type="checkbox"> <span><b>Mobil stack döntés</b> a spike alapján. Ez újraírja a 35–65. napot.</span></label></li>
+    <li><label><input type="checkbox"> <span><b>Leaderboard:</b> Redis elhagyása vagy a BUG-01 javítása. A BUG-02 és BUG-03 javítása handler-tesztekkel.</span></label></li>
+    <li><label><input type="checkbox"> <span><b>OpenAPI szerződés</b> a kliens előtt (dátum, időzóna, lapozás, ranglista névvel és avatarral, hibakódok)</span></label></li>
+    <li><label><input type="checkbox"> <span><b>Devplan újraírása</b> Android-, deploy-, push-, store- és jogi csomagokkal</span></label></li>
+    <li><label><input type="checkbox"> <span><b>CI megerősítése</b> (TEST-01), majd jöhet a mobil walking skeleton</span></label></li>
+  </ul>
+</section>
+
+<section id="modszertan">
+  <h2>Módszertan és korlátok</h2>
+  <ul>
+    <li><b>Két kör:</b> először kódolvasás, majd 2026-12-16-án futtatásos ellenőrzés (Windows 11 ARM64, Go 1.27.5, Docker 29.10, a valódi <code>.env</code>-vel).</li>
+  </ul>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Ellenőrzés</th><th>Eredmény</th></tr></thead>
+    <tbody>
+      <tr><td><code>go build ./...</code></td><td><span class="ok">✔ OK</span></td></tr>
+      <tr><td><code>go vet ./...</code></td><td><span class="ok">✔ tiszta</span></td></tr>
+      <tr><td><code>gofmt -l</code> (commitolt tartalom)</td><td><span class="part">◐ 7 fájl formázatlan</span> (TEST-01)</td></tr>
+      <tr><td>Unit tesztek (DB nélkül)</td><td><span class="no">✘ 1 bukás</span>: dátum-bomba, a CI ma piros lenne (TEST-04)</td></tr>
+      <tr><td><code>docker compose up</code> tiszta gépen</td><td><span class="no">✘ nem indul</span> (OPS-07). Repón kívüli ideiglenes override-dal fut</td></tr>
+      <tr><td>Migrációk 000001–000009</td><td><span class="ok">✔ lefutottak</span></td></tr>
+      <tr><td>Projekt verifier</td><td><span class="part">◐ 81/85</span> seed nélkül, <b>84/85</b> seed után. A maradék bukás a BUG-01</td></tr>
+      <tr><td>Go integrációs tesztek (az <code>api</code> konténerben)</td><td><span class="no">✘</span> <code>postgres</code> és <code>aws</code> csomag bukik (elavult tesztek, TEST-04). Az <code>integration</code> <span class="ok">✔</span></td></tr>
+      <tr><td>Élő curl-próbák</td><td><span class="ok">✔ reprodukálva:</span> SEC-01, SEC-03, BUG-01, BUG-02, BUG-03</td></tr>
+      <tr><td>PG és Redis a hostról</td><td>zárt (az <code>internal</code> hálózat miatt), ezért a SEC-09 pontosítva</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>Nem futtatva:</b> versenyhelyzetek terhelés alatt (BUG-04, 05, 14), BUG-12, valamint <code>-race</code> (sem a hoston, sem a dev image-ben nincs cgo/gcc).</li>
+    <li><b>Mellékhatás:</b> a lokális dev DB volume-ba seed- és tesztadatok kerültek. Ha tiszta DB kell, a volume törölhető.</li>
+    <li>A CI csak <code>go test ./... -v</code>-t futtat, a DB- és AWS-tesztek csendben skip-elnek. A zöld CI keveset bizonyít.</li>
+    <li>A külső tényeket (store-szabályok, árak, health modulok, Windows ARM64 támogatás) nem ellenőriztem online. Ezek „ellenőrizendő” jelölést kaptak.</li>
+  </ul>
+</section>
+</main>
+</div>
+
+<script>
+const F = [
+  // ---- SEC
+  {id:"SEC-01",sev:"Kritikus",t:"Bárki admin tokent kérhet (register-dev)",
+   loc:"app.go:116-118 · config.go:51 · auth_handler.go:44,52 · docker-compose.yml (api env)",
+   d:"A <code>/auth/register-dev</code> csak <code>APP_ENV=production</code> esetén tiltott. Az alapérték <code>development</code>, és a compose nem adja át az <code>APP_ENV</code>-et. A létrehozott user <b>admin</b>, és autentikáció nélkül hívható. Ha a szerver bármilyen nem-production értékkel publikus, bárki korlátlan számú admint hozhat létre.<br><b>✅ Reprodukálva:</b> egy autentikáció nélküli <code>POST /auth/register-dev</code> tokenjének payloadjában <code>\"role\":\"admin\"</code> áll.",
+   f:"Explicit <code>ENABLE_DEV_AUTH</code> flag kell, és ismeretlen <code>APP_ENV</code> esetén a szerver ne induljon. A dev user participant legyen, admin csak seedből jöhessen létre."},
+  {id:"SEC-02",sev:"Kritikus",t:"Alapértelmezett JWT secret, nincs fail-fast",
+   loc:"config.go:72 · docker-compose.yml · app.go:52",
+   d:"<code>JWT_SECRET</code> default <code>super_secret</code> (a compose-ban <code>fitchallenge_super_secret_key</code>). Nincs hosszellenőrzés és fail-fast. A TTL-ek hardcode-oltak (15 perc / 7 nap), az env TTL-ek hatástalanok. Nincs <code>iss</code>/<code>aud</code> claim.",
+   f:"<code>LoadConfig</code> adjon vissza error-t. Productionben a hiányzó vagy rövid (&lt;32 byte) secret állítsa le a szervert. A TTL-ek jöjjenek configból, és kerüljön a tokenbe iss/aud."},
+  {id:"SEC-03",sev:"Magas",t:"A rate limit megkerülhető, mobilra rosszul méretezett",
+   loc:"ratelimit.go:19-22, 66 · app.go:85-86",
+   d:"Ha minden kérésben új <code>X-Verifier-ID</code> header megy, a limit teljesen megkerülhető. A Gin minden proxyt megbízhatónak tekint (nincs <code>SetTrustedProxies</code>), így az <code>X-Forwarded-For</code> hamisítható, a 8080 pedig közvetlenül is publikus (<code>0.0.0.0:8080</code>). A per-IP 60/perc CGNAT mögött fals 429-eket okoz, és a health probe-okra is vonatkozik. A <code>Recovery</code> a limiter után van regisztrálva. Az elutasított kérés is bekerül a ZSET-be, így aki 429 után tovább próbálkozik, az kizárva marad.<br><b>✅ Reprodukálva:</b> a limit kimerülése után egy tetszőleges <code>X-Verifier-ID</code>, illetve egy hamis <code>X-Forwarded-For</code> header is azonnal új, 60 kéréses keretet adott.",
+   f:"Az <code>X-Verifier-ID</code> ágat törölni kell. Kell <code>SetTrustedProxies</code>, és a 8080 ne legyen publikus. Autentikált route-on per-user limit, auth végponton szigorú per-IP limit. A <code>Recovery</code> kerüljön előre."},
+  {id:"SEC-04",sev:"Magas",t:"A refresh token nem forgatható és nem visszavonható",
+   loc:"auth_handler.go:82-128 · jwt.go",
+   d:"Stateless, 7 napos JWT. Refreshkor nem forog, nincs jti, nincs DB session. Kijelentkezésnél, tiltásnál vagy lopásnál nem lehet visszavonni.",
+   f:"Opaque refresh token, hash-elve DB-ben tárolva (<code>sessions</code> tábla). Minden refresh forgassa a tokent, újrahasználat esetén vonódjon vissza a teljes token-család. A kliens Keychain-ben vagy Keystore-ban tárolja."},
+  {id:"SEC-05",sev:"Közepes",t:"Upload: csak kiterjesztést ellenőriz, nincs méretlimit",
+   loc:"challenge_handler.go:305-327 · user_handler.go:138-164 · challenge_service.go:157",
+   d:"A Content-Type a kiterjesztésből jön, nincs magic-byte ellenőrzés és nincs <code>MaxBytesReader</code>. A régi cover képek árván maradnak, az avatar jpg és png változata egymás mellett is megmaradhat. A kép a Go API-n keresztül streamel.",
+   f:"Méretlimit és <code>http.DetectContentType</code>. Hosszabb távon presigned upload, átméretezés és a régi objektum törlése."},
+  {id:"SEC-06",sev:"Közepes",t:"HTML injection az e-mailben, PII az SQS-ben és a logban",
+   loc:"challenge_service.go:476-488 · cmd/worker/main.go:104,131",
+   d:"A <code>challenge.Title</code> escape nélkül kerül az e-mail HTML-be. A címzett e-mail címe az üzenetsorba kerül, és a worker logolja (hibás JSON esetén a teljes body-t is).",
+   f:"<code>html/template</code> kell. Az üzenetben csak <code>user_id</code> utazzon, a címet a worker oldja fel. PII ne kerüljön a logba."},
+  {id:"SEC-07",sev:"Közepes",t:"Belső hibaüzenetek kiszivárognak (500)",
+   loc:"challenge_handler.go:143, 195, 234, 285, 444",
+   d:"Az 500-as válaszokban <code>err.Error()</code> megy ki, DB- és infrastruktúra-részletekkel.",
+   f:"Központi <code>mapError</code>. 5xx esetén generikus üzenet, a részletek csak a logba."},
+  {id:"SEC-08",sev:"Közepes",t:"Mások draft challenge-ei is listázódnak",
+   loc:"challenge_repo.go:95-123 · challenge_handler.go:348-389",
+   d:"A <code>List</code> és a <code>GetByID</code> nem szűr láthatóságra, ezért mindenki látja mások draftjait. Lapozás nincs, a lista korlátlan.",
+   f:"A nyilvános listában csak <code>status &lt;&gt; 'draft'</code> szerepeljen, a saját draftok külön <code>/v1/me/challenges</code> endpointon. Kell kurzor-lapozás."},
+  {id:"SEC-09",sev:"Alacsony",t:"Dev-higiénia: Redis, PG, nginx /assets/, docker.sock",
+   loc:"redis.conf · docker-compose.yml · nginx.dev.conf",
+   d:"A Redisen <code>protected-mode no</code> és <code>bind 0.0.0.0</code>, jelszó nélkül. <i>Futtatás alapján javítva:</i> az 5432-es és 6379-es <code>ports:</code> bejegyzés hatástalan, mert a postgres és a redis csak az <code>internal</code> <code>data-net</code>-en van, ezért a hostról mindkét port zárt. A bejegyzés így halott és félrevezető konfiguráció. Az nginx <code>/assets/</code> a teljes LocalStack gatewayt proxyzza, a Secrets Manager API-t is. A LocalStack docker.sock-ot kap, és <code>:latest</code> image-et használ.",
+   f:"A halott <code>ports:</code> bejegyzések törlése (vagy <code>127.0.0.1:</code> binding egy nem internal hálózaton), path-szűrt S3 proxy, pinelt image."},
+  {id:"SEC-10",sev:"Alacsony",t:"A kliens által küldött Request-ID nincs validálva",
+   loc:"middleware/context.go:17",
+   d:"Hossz- és formátum-ellenőrzés nélkül kerül a logba és a válaszba.",
+   f:"Csak UUID-t kellene elfogadni, minden mást újragenerálni."},
+  // ---- BUG
+  {id:"BUG-01",sev:"Kritikus",t:"Leave után üres, majd egyszemélyes leaderboard",
+   loc:"challenge_service.go:287-290 · leaderboard_service.go:213-228",
+   d:"A <code>LeaveChallenge</code> a <b>teljes</b> ZSET-et törli. A <code>shouldUseFallbackForTop</code> <code>total&lt;=0</code> esetén false-t ad, így üres ranglista jelenik meg. A következő naplózás után csak egy user lesz benne, és a fallback akkor sem fut le. A join nem teszi be a usert 0 ponttal, ezért a Redis és a PG más populáción számol. A holtverseny-feloldás is eltér (Redis: member DESC, PG: user_id ASC).<br><b>✅ Reprodukálva:</b> 3 user naplóz, <code>top=3</code>. Egy kilép: <code>top=0, total=0</code>, miközben a lekérdező saját rankja 2. A következő napló után <code>top=1</code>, holott 2 résztvevő maradt. A projekt saját verifier-ének „Leaderboard Fallback” ellenőrzése is bukik. Az „E2E Flow: leave updates leaderboard” viszont PASS, mert a ranglista tartalmát nem nézi.",
+   f:"MVP-ben csak PG + index. Ha Redis marad: join-nál <code>ZADD 0</code>, leave-nél <code>ZREM</code>, a fallback döntése pedig a PG <code>COUNT</code>-tal legyen összevetve."},
+  {id:"BUG-02",sev:"Magas",t:"0 értékű metrikát tartalmazó napló elutasítva",
+   loc:"challenge_handler.go:61-63",
+   d:"<code>binding:\"required,min=0\"</code> int mezőn: a validátor a 0-t hiányzó értéknek veszi. Így pl. <code>active_minutes: 0</code> esetén 400 jön. A <code>log_date</code> ráadásul teljes RFC3339 formátumot vár, a <code>YYYY-MM-DD</code> parse hibát ad.<br><b>✅ Reprodukálva:</b> <code>active_minutes: 0</code> → <code>400 INVALID_INPUT</code> („failed on the 'required' tag”).",
+   f:"Le kell venni a <code>required</code>-t (vagy <code>*int</code>), és kell handler teszt. A dátum <code>YYYY-MM-DD</code> string legyen."},
+  {id:"BUG-03",sev:"Magas",t:"Időzóna: UTC napváltás, a user timezone kihasználatlan",
+   loc:"log_service.go:101-110",
+   d:"Budapesten 00:30-kor (UTC 23:30) <code>log_date</code> nélkül a napló az előző napra kerül. <code>+01:00</code>-val küldve szintén az előző napra. <code>Z</code>-vel küldve „future date” hibát ad. A challenge határait is érinti.<br><b>✅ Reprodukálva:</b> <code>2026-12-16T00:30:00+01:00</code> → tárolt dátum <code>2026-12-15</code>.",
+   f:"A kliens küldjön helyi <code>YYYY-MM-DD</code> dátumot és IANA timezone-t. A szerver a user zónájában számolja a „ma”-t, ±1 nap toleranciával. A mobil előtt rögzíteni kell."},
+  {id:"BUG-04",sev:"Magas",t:"participant_count lost update a cover uploadnál",
+   loc:"challenge_service.go:143-171 · challenge_repo.go:57-66",
+   d:"<code>GetByID</code> zár nélkül, utána S3 upload (másodpercekig tarthat), majd egy minden oszlopot felülíró <code>Update</code>. A közben történt join/leave count-ja visszaíródik. A Publish ugyanezt a mintát követi.",
+   f:"Célzott <code>UPDATE … SET image_url</code>. A count-ot csak a join/leave tx írja, vagy legyen származtatott."},
+  {id:"BUG-05",sev:"Közepes",t:"A score szinkron nem atomikus, versenyhelyzet",
+   loc:"log_service.go:155-169, 320-328",
+   d:"Napló insert, a participation score frissítése és Redis ZADD: három külön lépés tx nélkül, a hiba csak Warn logot ad. A read-all-then-write párhuzamos beküldésnél régi összeget írhat vissza.",
+   f:"Egy tx-ben: <code>INSERT daily_log</code> + <code>UPDATE … current_score = current_score + $s</code>."},
+  {id:"BUG-06",sev:"Közepes",t:"Score csonkolás (INTEGER vs float)",
+   loc:"000005 migráció · log_service.go:327",
+   d:"A <code>current_score INTEGER</code>, a napló score <code>NUMERIC(7,2)</code>, és <code>int()</code> konverzió csonkol. Így a leaderboardon 412, a my-progress nézetben 412.87 látszik, és több a holtverseny.",
+   f:"Egységesen NUMERIC vagy score×100 integer."},
+  {id:"BUG-07",sev:"Közepes",t:"A Redis lock 48 órára kizárhatja a usert",
+   loc:"log_service.go:121-133",
+   d:"<code>SETNX 48h</code> a DB insert előtt. Ha a folyamat a kettő között áll le, a user 48 órán át nem naplózhat. A DB UNIQUE már garantálja a napi egyszeri naplózást. Ha a Redis kiesik, a naplózás teljesen leáll.",
+   f:"A lockot törölni kell, és a DB constraintre támaszkodni (a <code>23505</code>-öt a kód már <code>ErrAlreadyExists</code>-re fordítja)."},
+  {id:"BUG-08",sev:"Közepes",t:"Nincs challenge-életciklus",
+   loc:"models/challenge.go · challenge_service.go:190",
+   d:"Az active/finished státuszt csak a seed állítja be. A join csak státuszt néz, dátumot nem, ezért le nem zárt challenge-be a végtelenségig lehet joinolni. Díjkiosztás és végeredmény-rögzítés nincs.",
+   f:"A státusz a dátumokból származzon, vagy legyen ütemezett job. A lezárás explicit finalize lépés (snapshot, díj, értesítés)."},
+  {id:"BUG-09",sev:"Közepes",t:"Visszamenőleges naplózás bármelyik múltbeli napra",
+   loc:"log_service.go:102-110",
+   d:"A challenge ablakán belül bármelyik múltbeli nap utólag kitölthető. Kliensoldali metrikák mellett ez a legolcsóbb csalási út.",
+   f:"Csak ma és tegnap (helyi idő) legyen naplózható. Korábbi nap csak health-szinkronnal és forrásellenőrzéssel."},
+  {id:"BUG-10",sev:"Alacsony",t:"A streak a legutolsó naplótól számol",
+   loc:"log_service.go:300-318",
+   d:"Egy hete nem naplózó usernél a régi széria „aktívnak” látszik.",
+   f:"A streak a mai (vagy tegnapi) naptól induljon."},
+  {id:"BUG-11",sev:"Közepes",t:"Rossz hiba → HTTP státusz leképezés",
+   loc:"challenge_service.go:129, 191 · challenge_handler.go:415",
+   d:"Állapothibák sima <code>fmt.Errorf</code>-fel, ezért 500-at adnak (409/422 kellene). A „full” válasz 410 Gone (409 pontosabb lenne).",
+   f:"Tipizált domain hibák és egy központi <code>mapError</code>."},
+  {id:"BUG-12",sev:"Alacsony",t:"Séma és Go-modell eltérések, hiányzó rows.Err() (ellenőrizendő)",
+   loc:"000003, 000006–000008 · models/*.go · postgres/*_repo.go",
+   d:"A <code>creator_id</code> nullable (<code>SET NULL</code>), a modellben viszont nem-pointer UUID. Hasonlóan a nullable count/goal/role/timezone mezők. A status/type mezőn nincs CHECK, és nincs <code>end&gt;start</code> ellenőrzés. A <code>rows.Err()</code> csak a prize repóban van ellenőrizve. A score index globális, nem <code>(challenge_id, score)</code>. Redundáns indexek a UNIQUE oszlopokon.",
+   f:"NOT NULL és CHECK constraint-ek, <code>rows.Err()</code> mindenhol, helyes kompozit index."},
+  {id:"BUG-13",sev:"Alacsony",t:"Migrátor: minden nem-„up” érték rollbacket indít",
+   loc:"cmd/migrate/main.go:48-52, 149-155",
+   d:"A <code>-dir upp</code> elgépelés down-t futtat. A parse-hiba figyelmen kívül marad, nincs advisory lock, a futás cwd-függő.",
+   f:"<code>goose</code> vagy <code>golang-migrate</code> (embed FS, lock)."},
+  {id:"BUG-14",sev:"Alacsony",t:"Versenyhelyzet a leaderboard rebuildben",
+   loc:"cmd/leaderboard-rebuild/main.go",
+   d:"A PG olvasása és a RENAME közötti score-frissítések elvesznek. A teljes adathalmaz memóriába kerül.",
+   f:"Redis nélkül a probléma megszűnik."},
+  {id:"BUG-15",sev:"Alacsony",t:"users.email NOT NULL UNIQUE vs Sign in with Apple",
+   loc:"000001_create_users.up.sql:5",
+   d:"Az Apple csak az első loginnál adja az e-mailt (relay címként). A Google más címet adhat. Soft-delete után az e-mail foglalt marad.",
+   f:"<code>auth_identities(provider, subject)</code> tábla, nullable e-mail, unique index <code>WHERE deleted_at IS NULL</code> feltétellel."},
+  // ---- ARCH
+  {id:"ARCH-01",sev:"Magas",t:"Több igazságforrás, outbox nélküli dual-write",
+   loc:"challenge_service.go · log_service.go · redis/*",
+   d:"Résztvevőszám: DB oszlop, Redis kulcs, COUNT. Score: float összeg, int oszlop, ZSET. Napi lock: Redis és UNIQUE. Az események commit után, best-effort mennek az SQS-be, így SQS-kiesésnél elvesznek. Ebből ered a BUG-01, 04, 05, 06 és 07.",
+   f:"Egy igazságforrás (Postgres), származtatott vagy cache-elt értékek. Transactional outbox vagy River."},
+  {id:"ARCH-02",sev:"Közepes",t:"Szivárgó „clean architecture”, runtime type assertion-ök",
+   loc:"domain/db.go · log_service.go:121,331 · challenge_service.go:182-183 · *_repo.go WithTx",
+   d:"A domain importálja a pgx-et, a go-redis-t és az internal/aws-t. Képesség-ellenőrzés runtime type assertionnel, ami pánikot okozhat. <code>WithTx(tx any)</code> típusbiztonság nélkül.",
+   f:"Kis, a használat helyén definiált interfészek. <code>InTx(ctx, func(Repos) error)</code> unit-of-work, vagy <code>sqlc</code> <code>WithTx</code>."},
+  {id:"ARCH-03",sev:"Közepes",t:"Duplikált authz és hiba-mapping, hardcode-olt konstansok",
+   loc:"challenge_service.go:121,150,349,376,413 · handlers · worker main.go:18-19",
+   d:"A „creator vagy admin” ellenőrzés 5×, a hiba-mapping kb. 15× ismétlődik, és mindenhol kicsit eltér. A queue-, bucket- és sender-név 2–3 helyen hardcode-olt. A <code>GetQueueURL</code> minden küldés előtt lefut.",
+   f:"<code>authorizeChallengeOwner()</code>, egy <code>mapError</code>, konstansok a configba, a queue URL feloldása indításkor."},
+  {id:"ARCH-04",sev:"Közepes",t:"Notification fan-out a request path-ban",
+   loc:"challenge_service.go:441-501",
+   d:"Publish közben résztvevőnként egy user lekérdezés (N+1) és egy SQS küldés, a 30 s-os WriteTimeout-on belül. A worker az <code>idempotency_key</code>-t figyelmen kívül hagyja.",
+   f:"A request egyetlen „challenge_published” jobot tegyen sorba, a fan-out a workerben fusson, idempotens módon."},
+  {id:"ARCH-05",sev:"Közepes",t:"HealthKit-specifikus modell, a scoring figyelmen kívül hagyja a Type/Goal mezőt",
+   loc:"models/daily_log.go · scoring_service.go",
+   d:"<code>HealthKitDataHash</code> és <code>SourceBundleIDs</code>: Androidhoz platformsemleges forrásmodell kell. A hash nem anti-cheat, mert a kliens számolja. Az Apple „active energy” és a Health Connect „total calories” nem összemérhető (ellenőrizendő). A scoring fix célokkal és napi 100-as plafonnal dolgozik, ezért mindenki holtversenyben lesz. A <code>type</code> nincs validálva.",
+   f:"<code>platform</code>, <code>source_app</code>, <code>was_user_entered</code> mezők. Csak aktív energia, Type/Goal-alapú scoring, <code>oneof</code> és CHECK a type-ra."},
+  {id:"ARCH-06",sev:"Alacsony",t:"Halott kód és „üreges” DONE elemek",
+   loc:"aws/secrets.go · pkg/validator · health_handler.go:58-65 · cmd/ws",
+   d:"A Secrets kliens és a validator pkg nincs használva. A <code>syncParticipantCount</code>, <code>GetByUserChallengeDate</code>, <code>ListFiles</code> és <code>DeleteFile</code> hívó nélküli. Az <code>/aws-status</code> statikusan „ok”-t ad. A WS placeholder, a <code>log_submitted</code> no-op.",
+   f:"Törlés, vagy a tervben „scaffold” státusz, hogy a státusz valós legyen."},
+  {id:"ARCH-07",sev:"Közepes",t:"Nincs OpenAPI és lapozás, a leaderboard csak ID-ket ad",
+   loc:"challenge_handler.go:568 · challenge_repo.go:95",
+   d:"Csak Postman collection van. A ranglista név és avatar nélküli, ezért a kliensen N+1 kérés kell. A lista korlátlan, a top limit hardcode-oltan 20, miközben a 47. nap infinite scrollt vár.",
+   f:"OpenAPI (<code>oapi-codegen</code> vagy <code>huma</code>), generált kliens, kurzor-lapozás, beágyazott display_name és avatar_url."},
+  // ---- OPS
+  {id:"OPS-01",sev:"Magas",t:"Nincs production build vagy deploy út",
+   loc:"backend/Dockerfile.dev · docker-compose.yml",
+   d:"Csak air hot-reload image van, <code>@latest</code> tool installal. Nincs prod image, prod compose, IaC és TLS. A terv „működik localban”-nal zárul, a TestFlight és a Play testing viszont publikus HTTPS backendet igényel.",
+   f:"Multi-stage distroless image, staging környezet EU-ban, CI/CD. Ezt előre kell hozni."},
+  {id:"OPS-02",sev:"Magas",t:"Az env-kulcsok eltérnek (sablon vs. kód vs. compose)",
+   loc:".docs/…Build_Config.txt · config.go · docker-compose.yml",
+   d:"A sablon <code>POSTGRES_*</code>, <code>REDIS_URL</code>, <code>JWT_*_TTL</code>, <code>S3_BUCKET</code> kulcsokat használ, a kód <code>DB_*</code>, <code>REDIS_HOST</code> kulcsokat olvas, a többit hardcode-olja. A compose nem adja át az <code>APP_ENV</code>-et és az <code>S3_PUBLIC_URL</code>-t (localhost URL, telefonon törik). A gyökér .env és a backend/.env eltérő hatású. <a href=\"#env\">Teljes tábla</a>.",
+   f:"A <code>.env.example</code> legyen az igazság. Indításkori validáció, a sablon frissítése vagy archiválása."},
+  {id:"OPS-03",sev:"Magas",t:"sslmode=disable és üres Redis-jelszó hardcode-olva, US régió",
+   loc:"postgres/connection.go:14 · redis/connection.go:17 · config.go:75",
+   d:"Managed DB-hez és Redishez kódmódosítás kell, a jelszó nincs URL-escape-elve. Az „élesítéskor csak az AWS_ENDPOINT_URL-t kell törölni” állítás nem igaz. Health adathoz EU régió kell.",
+   f:"DSN és TLS configból (vagy <code>DATABASE_URL</code>), Redis jelszó és TLS, <code>eu-central-1</code>."},
+  {id:"OPS-04",sev:"Közepes",t:"LocalStack Pro függőség, 8+ konténer",
+   loc:"docker-compose.yml · infra/localstack",
+   d:"Auth tokent igényel (student plan), <code>:latest</code> image-et és docker.sock-ot használ. Valójában csak az S3, az SQS és az SES van használatban. <i>Futtatva:</i> a 2026.12-es community <code>localstack/localstack:latest</code> is tokent kér (nélküle <code>exit 55</code>), tehát az ingyenes változatra váltás már nem kiút.",
+   f:"MinIO dev-ben, River az SQS helyett, az e-mail később."},
+  {id:"OPS-05",sev:"Közepes",t:"Nincs metrika, tracing és hibakövetés",
+   loc:"cmd/*/main.go · cmd/worker/main.go:77",
+   d:"Csak logok vannak, <code>log</code> és <code>slog</code> keverve. A worker 10 másodpercenként heartbeat-zajt ír. Mobil crash reporting nincs tervezve.",
+   f:"OTel/Prometheus alapok, Sentry vagy Crashlytics, csak slog."},
+  {id:"OPS-06",sev:"Alacsony",t:"Deprecated AWS endpoint resolver API",
+   loc:"aws/client.go:31",
+   d:"Az <code>EndpointResolverWithOptions</code> deprecated (ellenőrizendő).",
+   f:"Service-enkénti <code>BaseEndpoint</code>."},
+  {id:"OPS-07",sev:"Magas",t:"A dev stack tiszta gépen nem indul el (✅ futtatva)",
+   loc:"docker-compose.yml:3,11,44,62 · infra/localstack/init-aws.sh · .gitattributes (hiányzik)",
+   d:"Friss gépen, üres volume-okkal a <code>docker compose up</code> három okból áll meg. <b>1)</b> A <code>postgres:18-alpine</code> (18.7) restart-loopba kerül, mert a <code>/var/lib/postgresql/data</code> mountot már üres volume esetén is elutasítja (PG18-nál a <code>PGDATA</code> <code>/var/lib/postgresql/18/docker</code>). <b>2)</b> A <code>localstack-pro:latest</code> image-ből kikerült a <code>curl</code>, ezért a healthcheck soha nem lesz zöld, és az api, a worker, az nginx és a migrate nem indul el. <b>3)</b> Nincs <code>.gitattributes</code>, és <code>autocrlf=true</code> mellett az <code>init-aws.sh</code> CRLF shebanggel kerül a konténerbe („No such file or directory”), így nem jön létre se bucket, se queue. Közös gyökérok: pineletlen image-ek és platformfüggő sorvégek. Hogy a másik gépen régebbi image-ekkel működött, az valószínű, de nem igazolt.",
+   f:"Pinelt image-verziók. PG18-nál <code>/var/lib/postgresql</code> mount, meglévő adat esetén explicit <code>PGDATA=/var/lib/postgresql/data</code>. <code>curl</code> nélküli healthcheck. <code>.gitattributes</code>: <code>*.sh text eol=lf</code>, <code>*.go text eol=lf</code>. (Az audithoz repón kívüli, ideiglenes override-dal kerültem meg; a repó változatlan.)"},
+  // ---- TEST
+  {id:"TEST-01",sev:"Közepes",t:"A CI keveset bizonyít",
+   loc:".github/workflows/ci.yml",
+   d:"Csak <code>go test ./... -v</code> fut. A DB- és AWS-tesztek skip-elnek, nincs race, vet, lint és migráció-ellenőrzés. A workflow minden branch minden pusholásakor fut. <i>Futtatva:</i> a <code>go vet</code> tiszta, de 7 fájl nincs <code>gofmt</code>-ezve.",
+   f:"gofmt-gate, vet, golangci-lint, <code>-race</code>, Postgres service container."},
+  {id:"TEST-02",sev:"Közepes",t:"Mock-nehéz tesztek, nincs handler/integrációs teszt",
+   loc:"domain/services/*_test.go",
+   d:"A pgx mockolva van, ezért a tesztek az implementációt ellenőrzik. Emiatt csúszott át a BUG-01 és a BUG-04, handler teszt hiányában pedig a BUG-02.",
+   f:"<code>testcontainers-go</code>, <code>httptest</code>-alapú endpoint tesztek a fő flow-kra."},
+  {id:"TEST-03",sev:"Alacsony",t:"1223 soros bash E2E script",
+   loc:"tests/verify_infra.sh",
+   d:"curl- és jq-alapú, törékeny és nehezen karbantartható. A seed-adatokat előfeltételnek veszi, de maga nem seedel, ezért friss DB-n 3 ellenőrzés bukik. A compose-entrypoint a bemountolt repón futtat <code>dos2unix</code>-ot, így Windows alatt minden futás után módosítottnak látszik egy követett fájl. Az „E2E Flow: leave updates leaderboard” a ranglista tartalmát nem nézi, ezért a BUG-01 mellett is PASS.",
+   f:"Go integrációs tesztek, a bash maradjon smoke test."},
+  {id:"TEST-04",sev:"Közepes",t:"Piros és elavult tesztek (✅ futtatva)",
+   loc:"log_service_test.go:460-489 · postgres/challenge_repo_test.go · postgres/user_repo_test.go · aws/aws_services_test.go:28-49",
+   d:"<b>Dátum-bomba:</b> a <code>TestLogService_SubmitDailyLog_TimezoneNormalized</code> az ablakot <code>time.Now() ± 72h</code>-ra állítja, a naplódátum viszont fix <code>2026-04-15</code>. Kb. 2026-04-18 óta bukik, így a DB nélküli <code>go test ./...</code> és vele a CI is ma piros. <b>Az integrációs tesztek március óta elavultak</b>, és mivel a CI skip-eli őket, senki nem vette észre. A <code>TestChallengeRepo</code> random creatorral fut, ami a 000006-os migráció óta FK-hibát ad. A <code>TestUserRepo/Delete</code> <code>(nil, nil)</code>-t vár, a repo viszont <code>ErrNotFound</code>-ot ad. A <code>TestAWSServices/SQS</code>-ben a küldés sikeres, a long poll mégis 0 üzenetet ad, leállított workerrel is (az ok nincs feltárva). A teszt ugyanazt a queue-t használja, mint a worker, és a védelem nélküli <code>msgs[0]</code>-tól panic-kel áll le. A verifier seed után 84/85: az egy bukás a BUG-01.",
+   f:"Relatív dátumok, saját fixture-ök (user → challenge), külön teszt-queue, <code>require.Len</code> az indexelés előtt. Utána Postgres service a CI-be."},
+  // ---- DOC
+  {id:"DOC-01",sev:"Alacsony",t:"A README hiányzó fájlra mutat, iOS-only leírás",
+   loc:"README.md",
+   d:"A <code>docs/local-setup.md</code> nem létezik. Android nincs említve.",
+   f:"Local setup leírás és platformcélok frissítése."},
+  {id:"DOC-02",sev:"Alacsony",t:"Repó-zaj (42 AI skill fájl), vegyes commit-stílus",
+   loc:".github/skills · .docs",
+   d:"Kb. 79 KB AI skill a repóban. A terv egy 130 KB-os txt és 65 md, a státusz fájlnévben él. A commit-stílus vegyes.",
+   f:"A skilleket külön kell tenni, és egy <code>ROADMAP.md</code> vagy issue tracker kellene."},
+  // ---- PLAN
+  {id:"PLAN-01",sev:"Kritikus",t:"Az Android teljesen hiányzik a tervből",
+   loc:".docs/Community_Fitness_Challenge_Dev_Schedule.txt · Dev Plan/35–65",
+   d:"0 találat az „android” szóra. A 35–65. nap SwiftUI, SwiftData, HealthKit és XCTest.",
+   f:"Mobil stack döntés (8.2), majd a terv újraírása (11. fejezet)."},
+  {id:"PLAN-02",sev:"Magas",t:"Hiányzó munkacsomagok: deploy, push, store, jog",
+   loc:"devplan",
+   d:"Élesítés, APNs/FCM, TestFlight, Play testing, privacy label, Data safety, health deklarációk, GDPR és szabályzat, Health Connect, Google Sign-In, moderáció, crash reporting, lokalizáció.",
+   f:"A 11. fejezet szerinti fázisokba beépíteni."},
+  {id:"PLAN-03",sev:"Közepes",t:"Irreális napbecslések a hátralévő részre",
+   loc:"Dev Plan/45, 46, 49, 53, 64",
+   d:"Offline szinkron 1 nap (reálisan 3–5), Sign in with Apple + prod 1 nap (3–5), HealthKit 2 nap (két platformon 1–2 hét).",
+   f:"Becslés tartományokban, puffer és tényleges mérés alapján."},
+  {id:"PLAN-04",sev:"Közepes",t:"A „Backend MVP kész” mérföldkő félrevezető",
+   loc:"Dev Schedule, összefoglaló tábla",
+   d:"A 34. nap után a valódi auth, a WS, a notifikáció, az anti-cheat, az életciklus, a GDPR és a deploy hiányzik, és a mobil fázisok közé szórva jönne.",
+   f:"Backend stabilizálás és staging a mobil előtt."}
+];
+
+const SEVS = ["Kritikus","Magas","Közepes","Alacsony"];
+const SEVVAR = {Kritikus:"--critical", Magas:"--serious", "Közepes":"--warning", Alacsony:"--low"};
+const SEVICON = {Kritikus:"▲", Magas:"◆", "Közepes":"●", Alacsony:"○"};
+const state = {sev:"all", cat:"all", q:""};
+
+function render() {
+  const list = document.getElementById("list");
+  const q = state.q.toLowerCase();
+  const items = F
+    .filter(x => state.sev === "all" || x.sev === state.sev)
+    .filter(x => state.cat === "all" || x.id.startsWith(state.cat + "-"))
+    .filter(x => !q || (x.id + " " + x.t + " " + x.d + " " + x.loc + " " + x.f).toLowerCase().includes(q))
+    .sort((a, b) => SEVS.indexOf(a.sev) - SEVS.indexOf(b.sev));
+  list.innerHTML = items.map(x => `
+    <details class="f" style="--c:var(${SEVVAR[x.sev]})" id="${x.id}">
+      <summary><span class="badge b-${x.sev}">${SEVICON[x.sev]} ${x.sev}</span>
+        <span class="idtag">${x.id}</span><span>${x.t}</span></summary>
+      <div class="body">
+        <p><span class="k">Hol</span><br><code>${x.loc}</code></p>
+        <p><span class="k">Probléma</span><br>${x.d}</p>
+        <p><span class="k">Javítás</span><br>${x.f}</p>
+      </div>
+    </details>`).join("");
+  document.getElementById("count").textContent = items.length + " / " + F.length + " megállapítás";
+}
+
+function setPressed(attr, val) {
+  document.querySelectorAll(`[data-${attr}]`).forEach(b => {
+    if (b.classList.contains("tile")) return;
+    b.setAttribute("aria-pressed", String(b.dataset[attr] === val));
+  });
+}
+
+document.querySelectorAll("button[data-sev]").forEach(b => b.addEventListener("click", () => {
+  state.sev = b.dataset.sev; setPressed("sev", state.sev); render();
+}));
+document.querySelectorAll("button[data-cat]").forEach(b => b.addEventListener("click", () => {
+  state.cat = b.dataset.cat; setPressed("cat", state.cat); render();
+}));
+document.querySelectorAll(".tile[data-jump]").forEach(b => b.addEventListener("click", () => {
+  state.sev = b.dataset.jump; state.cat = "all";
+  setPressed("sev", state.sev); setPressed("cat", "all"); render();
+  document.getElementById("findings").scrollIntoView({behavior: "smooth"});
+}));
+document.getElementById("q").addEventListener("input", e => { state.q = e.target.value; render(); });
+document.getElementById("expand").addEventListener("click", e => {
+  const all = document.querySelectorAll("#list details");
+  const open = e.target.dataset.open !== "1";
+  all.forEach(d => d.open = open);
+  e.target.dataset.open = open ? "1" : "0";
+  e.target.textContent = open ? "Mind becsuk" : "Mind kinyit";
+});
+document.getElementById("themebtn").addEventListener("click", () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark"
+    : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+});
+
+SEVS.forEach(s => document.getElementById("n-" + s).textContent = F.filter(x => x.sev === s).length);
+document.getElementById("n-all").textContent = F.length;
+render();
+if (location.hash && document.getElementById(location.hash.slice(1))?.tagName === "DETAILS") {
+  document.getElementById(location.hash.slice(1)).open = true;
+}
+</script>
+</body>
+</html>
