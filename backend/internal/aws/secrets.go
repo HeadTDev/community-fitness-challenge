@@ -25,7 +25,7 @@ func (s *SecretsClient) GetSecret(ctx context.Context, name string) (string, err
 	})
 	if err != nil {
 		return "", fmt.Errorf("failed to get secret %s: %w", name, err)
-}
+	}
 	if output.SecretString != nil {
 		return *output.SecretString, nil
 	}

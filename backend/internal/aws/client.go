@@ -21,7 +21,7 @@ func NewAWSConfig(ctx context.Context, cfg *projectConfig.Config) (aws.Config, e
 	// Ha van megadva AWSEndpoint, akkor LocalStack-et használunk (fejlesztés)
 	if cfg.AWS.Endpoint != "" {
 		slog.Info("☁️ Using LocalStack endpoint", "endpoint", cfg.AWS.Endpoint)
-		
+
 		// Senior tipp: LocalStack-hez fix teszt hitelesítő adatok kellenek.
 		opts = append(opts, config.WithCredentialsProvider(
 			credentials.NewStaticCredentialsProvider("test", "test", ""),

@@ -181,9 +181,11 @@ func main() {
 		// 4. Create Participations
 		// Add some users to each challenge
 		for _, user := range users {
-			// Skip creator joining their own challenge for simplicity in this seed, 
+			// Skip creator joining their own challenge for simplicity in this seed,
 			// though they can in theory.
-			if user.ID == creatorID && i == 0 { continue } 
+			if user.ID == creatorID && i == 0 {
+				continue
+			}
 
 			participation := models.Participation{
 				ID:           uuid.New(),
@@ -199,11 +201,11 @@ func main() {
 				slog.Error("Failed to add participation", "user", user.Email, "challenge", challenges[i].Title, "error", err)
 				continue
 			}
-			
+
 			// Update participant count in challenge
 			challenges[i].ParticipantCount++
 		}
-		
+
 		// Update challenge with new participant count
 		if err := challengeRepo.Update(ctx, &challenges[i]); err != nil {
 			slog.Error("Failed to update challenge participant count", "title", challenges[i].Title, "error", err)

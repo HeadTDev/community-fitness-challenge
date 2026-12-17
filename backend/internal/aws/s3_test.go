@@ -31,10 +31,10 @@ func TestS3Client(t *testing.T) {
 	t.Run("GetFileURL with and without trailing slash", func(t *testing.T) {
 		client1 := fca.NewS3Client(awsCfg, "http://localhost:4566")
 		client2 := fca.NewS3Client(awsCfg, "http://localhost:4566/")
-		
+
 		url1 := client1.GetFileURL("mybucket", "mykey")
 		url2 := client2.GetFileURL("mybucket", "mykey")
-		
+
 		assert.Equal(t, "http://localhost:4566/mybucket/mykey", url1)
 		assert.Equal(t, "http://localhost:4566/mybucket/mykey", url2)
 	})

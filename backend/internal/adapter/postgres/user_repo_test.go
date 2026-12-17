@@ -9,6 +9,7 @@ import (
 
 	"github.com/HeadTDev/fitchallenge/internal/adapter/postgres"
 	"github.com/HeadTDev/fitchallenge/internal/config"
+	"github.com/HeadTDev/fitchallenge/internal/domain"
 	"github.com/HeadTDev/fitchallenge/internal/domain/models"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -22,7 +23,7 @@ func TestUserRepo(t *testing.T) {
 
 	ctx := context.Background()
 	cfg := config.LoadConfig()
-	
+
 	pool, err := postgres.NewConnection(ctx, cfg)
 	require.NoError(t, err)
 	defer pool.Close()
@@ -33,15 +34,15 @@ func TestUserRepo(t *testing.T) {
 	userID := uuid.New()
 	email := fmt.Sprintf("test-%s@example.com", userID.String()[:8])
 	appleID := "apple-" + userID.String()[:8]
-	
+
 	user := &models.User{
-		ID:          userID,
-		Email:       email,
-		AppleID:     &appleID,
-		Role:        models.RoleParticipant,
-		Timezone:    "UTC",
-		CreatedAt:   time.Now().Truncate(time.Microsecond),
-		UpdatedAt:   time.Now().Truncate(time.Microsecond),
+		ID:        userID,
+		Email:     email,
+		AppleID:   &appleID,
+		Role:      models.RoleParticipant,
+		Timezone:  "UTC",
+		CreatedAt: time.Now().Truncate(time.Microsecond),
+		UpdatedAt: time.Now().Truncate(time.Microsecond),
 	}
 
 	t.Run("Create User", func(t *testing.T) {
@@ -67,7 +68,7 @@ func TestUserRepo(t *testing.T) {
 		newName := "Updated Name"
 		user.DisplayName = &newName
 		user.UpdatedAt = time.Now().Truncate(time.Microsecond)
-		
+
 		err := repo.Update(ctx, user)
 		assert.NoError(t, err)
 
@@ -81,7 +82,7 @@ func TestUserRepo(t *testing.T) {
 		assert.NoError(t, err)
 
 		found, err := repo.GetByID(ctx, userID)
-		assert.NoError(t, err)
+		assert.ErrorIs(t, err, domain.ErrNotFound)
 		assert.Nil(t, found)
 	})
 }

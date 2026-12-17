@@ -7,6 +7,8 @@ import (
 
 	fca "github.com/HeadTDev/fitchallenge/internal/aws"
 	"github.com/HeadTDev/fitchallenge/internal/config"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -25,23 +27,27 @@ func TestAWSServices(t *testing.T) {
 
 	t.Run("SQS Operations", func(t *testing.T) {
 		sqsClient := fca.NewSQSClient(awsCfg)
-		queueName := "fitchallenge-jobs"
 
-		// Megjegyzés: A sor már létezik az init-aws.sh miatt
-		queueURL, err := sqsClient.GetQueueURL(ctx, queueName)
+		// Own throwaway queue: the shared fitchallenge-jobs queue is consumed by the worker.
+		rawSQS := sqs.NewFromConfig(awsCfg)
+		created, err := rawSQS.CreateQueue(ctx, &sqs.CreateQueueInput{QueueName: aws.String("fc-test-" + uuid.NewString())})
 		require.NoError(t, err)
-		assert.NotEmpty(t, queueURL)
+		t.Cleanup(func() {
+			_, _ = rawSQS.DeleteQueue(context.Background(), &sqs.DeleteQueueInput{QueueUrl: created.QueueUrl})
+		})
+
+		queueURL := *created.QueueUrl
 
 		// Send
 		msgBody := "test message content"
 		msgID, err := sqsClient.SendMessage(ctx, queueURL, msgBody)
-		assert.NoError(t, err)
+		require.NoError(t, err)
 		assert.NotEmpty(t, msgID)
 
 		// Receive
 		msgs, err := sqsClient.ReceiveMessages(ctx, queueURL, 1)
-		assert.NoError(t, err)
-		assert.Len(t, msgs, 1)
+		require.NoError(t, err)
+		require.Len(t, msgs, 1)
 		assert.Equal(t, msgBody, *msgs[0].Body)
 
 		// Delete

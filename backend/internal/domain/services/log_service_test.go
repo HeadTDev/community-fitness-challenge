@@ -473,7 +473,9 @@ func TestLogService_SubmitDailyLog_TimezoneNormalized(t *testing.T) {
 	dRepo := newFakeDailyLogRepo()
 	svc := newLogServiceForTests(challenge, pRepo, dRepo, newFakeRedisClient(), &fakeQueuePublisher{})
 
-	utcPlusTwo := time.Date(2026, 4, 15, 23, 30, 0, 0, time.FixedZone("UTC+2", 2*60*60))
+	// Relative to now so the date always falls inside the challenge window above.
+	yesterday := time.Now().UTC().AddDate(0, 0, -1)
+	utcPlusTwo := time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 23, 30, 0, 0, time.FixedZone("UTC+2", 2*60*60))
 	_, err := svc.SubmitDailyLog(ctx, userID, challengeID, SubmitDailyLogInput{
 		LogDate:       &utcPlusTwo,
 		Steps:         3000,
@@ -485,7 +487,7 @@ func TestLogService_SubmitDailyLog_TimezoneNormalized(t *testing.T) {
 	logs, err := dRepo.ListByUserAndChallenge(ctx, userID, challengeID)
 	require.NoError(t, err)
 	require.Len(t, logs, 1)
-	assert.Equal(t, "2026-04-15", logs[0].LogDate.UTC().Format("2006-01-02"))
+	assert.Equal(t, utcPlusTwo.Format("2006-01-02"), logs[0].LogDate.UTC().Format("2006-01-02"))
 }
 
 func TestLogService_SubmitDailyLog_ConcurrentSameDay(t *testing.T) {

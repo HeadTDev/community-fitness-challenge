@@ -7,10 +7,10 @@ import (
 )
 
 type JSONResponse struct {
-	Success   bool        `json:"success"`
-	Data      interface{} `json:"data,omitempty"`
-	Error     *APIError   `json:"error,omitempty"`
-	Meta      Meta        `json:"meta"`
+	Success bool        `json:"success"`
+	Data    interface{} `json:"data,omitempty"`
+	Error   *APIError   `json:"error,omitempty"`
+	Meta    Meta        `json:"meta"`
 }
 
 type APIError struct {

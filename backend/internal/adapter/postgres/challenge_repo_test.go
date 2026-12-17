@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/HeadTDev/fitchallenge/internal/config"
+	"github.com/HeadTDev/fitchallenge/internal/domain"
 	"github.com/HeadTDev/fitchallenge/internal/domain/models"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -26,8 +27,18 @@ func TestChallengeRepo(t *testing.T) {
 
 	repo := NewChallengeRepo(pool)
 
-	// Create a test user to act as creator if foreign key constraint is active
-	creatorID := uuid.New()
+	// challenges.creator_id has an FK to users (migration 000006), so a real creator is required.
+	creator := &models.User{
+		ID:        uuid.New(),
+		Email:     "challenge-test-" + uuid.NewString() + "@example.com",
+		Timezone:  "UTC",
+		Role:      models.RoleCreator,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+	require.NoError(t, NewUserRepo(pool).Create(ctx, creator))
+	creatorID := creator.ID
+
 	t.Run("Create and GetByID", func(t *testing.T) {
 		id := uuid.New()
 		desc := "Test Description"
@@ -101,7 +112,7 @@ func TestChallengeRepo(t *testing.T) {
 		assert.NoError(t, err)
 
 		fetched, err := repo.GetByID(ctx, id)
-		assert.NoError(t, err)
+		assert.ErrorIs(t, err, domain.ErrNotFound)
 		assert.Nil(t, fetched)
 	})
 
@@ -124,7 +135,7 @@ func TestChallengeRepo(t *testing.T) {
 		challenges, err := repo.List(ctx, &status)
 		assert.NoError(t, err)
 		assert.NotEmpty(t, challenges)
-		
+
 		found := false
 		for _, c := range challenges {
 			if c.ID == id {
