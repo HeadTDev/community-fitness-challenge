@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	"github.com/HeadTDev/fitchallenge/internal/adapter/postgres"
@@ -15,6 +16,7 @@ import (
 	"github.com/HeadTDev/fitchallenge/internal/pkg/jwt"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 )
 
 // Container holds all initialized dependencies
@@ -78,11 +80,11 @@ func NewRouter(cfg *config.Config, logger *slog.Logger, ctx context.Context) (*g
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	r := gin.New()
-	r.Use(middleware.RequestIDMiddleware())
-	r.Use(middleware.LoggerMiddleware())
-	r.Use(middleware.GlobalRateLimit(redisClient))
-	r.Use(gin.Recovery())
+	r, err := NewEngine(cfg.App.TrustedProxies, redisClient)
+	if err != nil {
+		cleanup()
+		return nil, nil, err
+	}
 
 	// Handlers
 	healthHandler := handler.NewHealthHandler(dbPool, redisNative)
@@ -94,6 +96,22 @@ func NewRouter(cfg *config.Config, logger *slog.Logger, ctx context.Context) (*g
 	RegisterRoutes(r, cfg.App.EnableDevAuth, healthHandler, authHandler, userHandler, challengeHandler, jwtManager)
 
 	return r, cleanup, nil
+}
+
+// NewEngine builds the gin engine with the global middleware chain. Only trustedProxies may set
+// the client IP via X-Forwarded-For; everyone else is identified by the TCP peer address.
+func NewEngine(trustedProxies []string, rateLimitStore redis.Scripter) (*gin.Engine, error) {
+	r := gin.New()
+	if err := r.SetTrustedProxies(trustedProxies); err != nil {
+		return nil, fmt.Errorf("set trusted proxies: %w", err)
+	}
+
+	// Recovery first, so a panic anywhere in the chain (rate limiter included) becomes a 500.
+	r.Use(gin.Recovery())
+	r.Use(middleware.RequestIDMiddleware())
+	r.Use(middleware.LoggerMiddleware())
+	r.Use(middleware.GlobalRateLimit(rateLimitStore))
+	return r, nil
 }
 
 func RegisterRoutes(

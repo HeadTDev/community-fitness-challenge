@@ -2,58 +2,53 @@ package middleware
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 
 	"github.com/HeadTDev/fitchallenge/internal/domain"
 	"github.com/HeadTDev/fitchallenge/internal/pkg/response"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 )
 
-// RateLimitMiddleware provides a sliding window rate limiter using Redis.
-// limit: max requests allowed in the window.
-// window: the duration of the window (e.g., 1 minute).
-func RateLimitMiddleware(redisClient domain.RedisClient, limit int, window time.Duration) gin.HandlerFunc {
+// slidingWindow trims the window and, only when the client is under the limit, records the
+// request — atomically, so concurrent requests can't overshoot and rejected requests don't
+// extend a client's lockout. Times are Unix microseconds (exact in Lua's float64 numbers).
+var slidingWindow = redis.NewScript(`
+local key = KEYS[1]
+local now = tonumber(ARGV[1])
+local window = tonumber(ARGV[2])
+local limit = tonumber(ARGV[3])
+
+redis.call('ZREMRANGEBYSCORE', key, '-inf', now - window)
+if redis.call('ZCARD', key) >= limit then
+	return 0
+end
+redis.call('ZADD', key, now, ARGV[4])
+redis.call('PEXPIRE', key, math.ceil(window / 1000))
+return 1
+`)
+
+// RateLimitMiddleware is a Redis sliding-window limiter keyed by client IP. The client IP comes
+// from gin's ClientIP, which honours forwarding headers only from the engine's trusted proxies.
+func RateLimitMiddleware(store redis.Scripter, limit int, window time.Duration) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		identifier := c.ClientIP()
-		if verifierID := c.GetHeader("X-Verifier-ID"); verifierID != "" {
-			identifier = fmt.Sprintf("%s:%s", identifier, verifierID)
-		}
+		ctx := c.Request.Context()
+		key := fmt.Sprintf(domain.RedisKeyRateLimit, c.ClientIP())
 
-		key := fmt.Sprintf(domain.RedisKeyRateLimit, identifier)
-		now := time.Now().UnixNano()
-		windowStart := now - int64(window)
-
-		// Create a pipeline for atomic operations
-		pipe := redisClient.Pipeline()
-
-		// 1. Remove old requests outside the sliding window
-		pipe.ZRemRangeByScore(c.Request.Context(), key, "0", fmt.Sprintf("%d", windowStart))
-
-		// 2. Count current requests in the window
-		pipe.ZCount(c.Request.Context(), key, "-inf", "+inf")
-
-		// 3. Add the current request
-		pipe.ZAdd(c.Request.Context(), key, redis.Z{Score: float64(now), Member: now})
-
-		// 4. Set expiration for the key to clean up inactive users
-		pipe.Expire(c.Request.Context(), key, window)
-
-		// Execute the pipeline
-		cmds, err := pipe.Exec(c.Request.Context())
-		if err != nil && err != redis.Nil {
-			// Fail-safe: if Redis is down, we still allow the request but log the error
+		allowed, err := slidingWindow.Run(ctx, store, []string{key},
+			time.Now().UnixMicro(), window.Microseconds(), limit, uuid.NewString()).Int()
+		if err != nil {
+			// Fail open: a Redis outage must not take the API down.
+			slog.WarnContext(ctx, "rate limiter unavailable, allowing request", "error", err)
 			c.Next()
 			return
 		}
 
-		// Get the count from ZCount command (2nd command in pipeline)
-		count, _ := cmds[1].(*redis.IntCmd).Result()
-
-		if int(count) >= limit {
+		if allowed == 0 {
 			response.Error(c, http.StatusTooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many requests. Please try again later.")
-			c.Abort()
 			return
 		}
 
@@ -61,7 +56,7 @@ func RateLimitMiddleware(redisClient domain.RedisClient, limit int, window time.
 	}
 }
 
-// GlobalRateLimit is a helper to apply a standard rate limit (e.g., 60 requests per minute).
-func GlobalRateLimit(redisClient domain.RedisClient) gin.HandlerFunc {
-	return RateLimitMiddleware(redisClient, 60, time.Minute)
+// GlobalRateLimit applies the standard per-IP limit of 60 requests per minute.
+func GlobalRateLimit(store redis.Scripter) gin.HandlerFunc {
+	return RateLimitMiddleware(store, 60, time.Minute)
 }

@@ -96,8 +96,11 @@ services:
       - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-us-east-1}
       - AWS_ENDPOINT_URL=http://localstack:4566
       - S3_PUBLIC_URL=${S3_PUBLIC_URL:-http://localhost:4566}
+      # Only nginx (static IP below) may set the client IP via X-Forwarded-For.
+      - TRUSTED_PROXIES=172.28.10.10
     ports:
-      - "${API_PORT:-8080}:8080"
+      # Host-only: LAN clients (phones) go through nginx on port 80.
+      - "127.0.0.1:${API_PORT:-8080}:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -181,7 +184,8 @@ services:
       localstack:
         condition: service_healthy
     networks:
-      - app-net
+      app-net:
+        ipv4_address: 172.28.10.10
 
   migrate:
     build:
@@ -251,6 +255,10 @@ services:
 networks:
   app-net:
     driver: bridge
+    ipam:
+      config:
+        # Fixed so the API can trust exactly nginx's address (TRUSTED_PROXIES).
+        - subnet: 172.28.10.0/24
   data-net:
     driver: bridge
     internal: true # Senior tipp: Az adatbázisok ne legyenek közvetlenül elérhetőek kívülről, csak proxy-n vagy bastion-on keresztül.

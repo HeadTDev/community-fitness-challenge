@@ -14,7 +14,7 @@ import (
 // configKeys are cleared before each case so the host or container environment can't leak in.
 var configKeys = []string{
 	"APP_ENV", "ENABLE_DEV_AUTH", "JWT_SECRET", "JWT_ACCESS_TOKEN_TTL", "JWT_REFRESH_TOKEN_TTL",
-	"DB_MAX_CONNS", "DB_MIN_CONNS", "API_READ_TIMEOUT",
+	"DB_MAX_CONNS", "DB_MIN_CONNS", "API_READ_TIMEOUT", "TRUSTED_PROXIES",
 }
 
 func setEnv(t *testing.T, env map[string]string) {
@@ -67,6 +67,20 @@ func TestLoadConfig(t *testing.T) {
 				assert.True(t, cfg.App.EnableDevAuth)
 			},
 		},
+		{
+			name: "no trusted proxies by default",
+			check: func(t *testing.T, cfg *config.Config) {
+				assert.Empty(t, cfg.App.TrustedProxies)
+			},
+		},
+		{
+			name: "trusted proxies accept IPs and CIDRs",
+			env:  map[string]string{"TRUSTED_PROXIES": " 172.28.10.10, 10.0.0.0/8,,fd00::/8 "},
+			check: func(t *testing.T, cfg *config.Config) {
+				assert.Equal(t, []string{"172.28.10.10", "10.0.0.0/8", "fd00::/8"}, cfg.App.TrustedProxies)
+			},
+		},
+		{name: "trusted proxy hostname", env: map[string]string{"TRUSTED_PROXIES": "nginx"}, wantErr: "TRUSTED_PROXIES"},
 		{name: "unknown APP_ENV", env: map[string]string{"APP_ENV": "prod"}, wantErr: "APP_ENV"},
 		{name: "empty APP_ENV", env: map[string]string{"APP_ENV": ""}, wantErr: "APP_ENV"},
 		{name: "dev auth in production", env: map[string]string{"APP_ENV": "production", "ENABLE_DEV_AUTH": "true"}, wantErr: "ENABLE_DEV_AUTH"},

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"log/slog"
+	"net/netip"
 	"os"
 	"strconv"
 	"strings"
@@ -36,6 +37,9 @@ type Config struct {
 		IdleTimeout       time.Duration
 		// EnableDevAuth registers POST /auth/register-dev. Never allowed in production.
 		EnableDevAuth bool
+		// TrustedProxies lists the reverse proxy IPs/CIDRs whose X-Forwarded-For is honoured.
+		// Empty means none: the client IP is always the TCP peer address.
+		TrustedProxies []string
 	}
 	DB struct {
 		User     string
@@ -78,6 +82,7 @@ func LoadConfig() (*Config, error) {
 	cfg.App.WriteTimeout = getEnvDuration("API_WRITE_TIMEOUT", 30*time.Second, &errs)
 	cfg.App.IdleTimeout = getEnvDuration("API_IDLE_TIMEOUT", 60*time.Second, &errs)
 	cfg.App.EnableDevAuth = getEnvBool("ENABLE_DEV_AUTH", false, &errs)
+	cfg.App.TrustedProxies = getEnvIPList("TRUSTED_PROXIES", &errs)
 
 	cfg.DB.User = getEnv("DB_USER", "fc_user")
 	cfg.DB.Password = getEnv("DB_PASSWORD", "fc_password")
@@ -177,6 +182,25 @@ func getEnvDuration(key string, fallback time.Duration, errs *[]error) time.Dura
 		return fallback
 	}
 	return parsed
+}
+
+// getEnvIPList parses a comma-separated list of IP addresses or CIDR ranges.
+func getEnvIPList(key string, errs *[]error) []string {
+	var list []string
+	for _, item := range strings.Split(os.Getenv(key), ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		if _, err := netip.ParsePrefix(item); err != nil {
+			if _, err := netip.ParseAddr(item); err != nil {
+				*errs = append(*errs, fmt.Errorf("%s: %q is not an IP address or CIDR range", key, item))
+				continue
+			}
+		}
+		list = append(list, item)
+	}
+	return list
 }
 
 func getEnvBool(key string, fallback bool, errs *[]error) bool {
