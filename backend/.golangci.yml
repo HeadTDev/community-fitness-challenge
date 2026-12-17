@@ -1,0 +1,9 @@
+version: "2"
+
+linters:
+  # The "standard" set: errcheck, govet, ineffassign, staticcheck, unused.
+  default: standard
+  exclusions:
+    # Unchecked Close/Flush/print errors are accepted Go idiom.
+    presets:
+      - std-error-handling

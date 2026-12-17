@@ -1,9 +1,9 @@
 # --- Community Fitness Challenge Makefile ---
 
-.PHONY: dev stop logs-api logs-worker logs-localstack logs-ws logs-nginx nginx-health aws-status aws-s3-ls aws-sqs-send-test aws-ses-test verify db-migrate seed db-migrate-down db-shell db-tables restart-api test leaderboard-rebuild clean status help
+.PHONY: up dev stop logs-api logs-worker logs-localstack logs-ws logs-nginx nginx-health aws-status aws-s3-ls aws-sqs-send-test aws-ses-test verify db-migrate seed db-migrate-down db-shell db-tables restart-api test leaderboard-rebuild clean status help
 
 # Start services in the background
-dev:
+up dev:
 	docker compose up -d --build
 
 # Stop all services and remove containers
@@ -76,7 +76,7 @@ db-tables:
 
 # Run all Go tests inside the API container
 test:
-	docker compose exec -T api go test ./... -v
+	docker compose exec -T api go test -count=1 ./...
 
 # Rebuild Redis leaderboard keys from PostgreSQL participations
 leaderboard-rebuild:
@@ -94,7 +94,7 @@ status:
 # Help command to list available targets
 help:
 	@echo "Available commands:"
-	@echo "  dev             - Start all services (detached)"
+	@echo "  up / dev        - Start all services (detached)"
 	@echo "  stop            - Stop and remove containers"
 	@echo "  logs-api        - Follow API container logs"
 	@echo "  logs-worker     - Follow worker container logs"

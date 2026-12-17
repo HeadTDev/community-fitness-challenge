@@ -176,7 +176,7 @@ func (s *challengeService) JoinChallenge(ctx context.Context, userID, challengeI
 		s.logger.Error("failed to begin transaction", "error", err)
 		return fmt.Errorf("transaction error: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }() // no-op after commit
 
 	// Use repositories with transaction
 	challengeRepoTx := s.challengeRepo.(repositories.ChallengeRepositoryWithTx).WithTx(tx)
@@ -249,7 +249,7 @@ func (s *challengeService) LeaveChallenge(ctx context.Context, userID, challenge
 		s.logger.Error("failed to begin transaction", "error", err)
 		return fmt.Errorf("transaction error: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }() // no-op after commit
 
 	// Use repositories with transaction
 	challengeRepoTx := s.challengeRepo.(repositories.ChallengeRepositoryWithTx).WithTx(tx)
@@ -289,20 +289,6 @@ func (s *challengeService) LeaveChallenge(ctx context.Context, userID, challenge
 		s.logger.Warn("Redis error clearing leaderboard cache on leave", "challenge_id", challengeID, "error", err)
 	}
 
-	return nil
-}
-
-func (s *challengeService) syncParticipantCount(ctx context.Context, challengeID uuid.UUID) error {
-	count, err := s.participationRepo.GetParticipantsCount(ctx, challengeID)
-	if err != nil {
-		s.logger.Error("failed to get participants count for sync", "challenge_id", challengeID, "error", err)
-		return err
-	}
-
-	if err := s.challengeRepo.UpdateParticipantCount(ctx, challengeID, count, time.Now()); err != nil {
-		return err
-	}
-	s.syncChallengeCountCache(ctx, challengeID, count)
 	return nil
 }
 

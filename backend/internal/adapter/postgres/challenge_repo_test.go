@@ -1,31 +1,24 @@
-package postgres
+package postgres_test
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
-	"github.com/HeadTDev/fitchallenge/internal/config"
+	"github.com/HeadTDev/fitchallenge/internal/adapter/postgres"
 	"github.com/HeadTDev/fitchallenge/internal/domain"
 	"github.com/HeadTDev/fitchallenge/internal/domain/models"
+	"github.com/HeadTDev/fitchallenge/internal/testutil/pgtest"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestChallengeRepo(t *testing.T) {
-	if os.Getenv("DB_HOST") == "" {
-		t.Skip("Skipping ChallengeRepo test: DB_HOST not set")
-	}
-
 	ctx := context.Background()
-	cfg := config.LoadConfig()
-	pool, err := NewConnection(ctx, cfg)
-	require.NoError(t, err)
-	defer pool.Close()
+	pool := pgtest.NewPool(t)
 
-	repo := NewChallengeRepo(pool)
+	repo := postgres.NewChallengeRepo(pool)
 
 	// challenges.creator_id has an FK to users (migration 000006), so a real creator is required.
 	creator := &models.User{
@@ -36,7 +29,7 @@ func TestChallengeRepo(t *testing.T) {
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
-	require.NoError(t, NewUserRepo(pool).Create(ctx, creator))
+	require.NoError(t, postgres.NewUserRepo(pool).Create(ctx, creator))
 	creatorID := creator.ID
 
 	t.Run("Create and GetByID", func(t *testing.T) {

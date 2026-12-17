@@ -3,22 +3,66 @@ name: backend-ci
 on:
   pull_request:
   push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
 
 jobs:
-  backend-test:
+  lint:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Setup Go
-        uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
-          go-version-file: backend/go.mod
-          cache: true
+          # Latest 1.26 patch, matching the dev image; govulncheck also scans the stdlib.
+          go-version: "1.26.x"
+          check-latest: true
+          cache-dependency-path: backend/go.sum
 
-      - name: Run tests
-        run: go test ./... -v
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::Run gofmt -w on:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16.0
+          working-directory: backend
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26.x"
+          check-latest: true
+          cache-dependency-path: backend/go.sum
+
+      - name: Build all binaries
+        run: go build ./...
+
+      # Repository tests start Postgres via testcontainers (Docker is available on the runner).
+      # CI=true makes them fail instead of skip when the container cannot start.
+      - name: go test -race
+        run: go test -race -count=1 ./...

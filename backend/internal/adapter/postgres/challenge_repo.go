@@ -94,7 +94,7 @@ func (r *ChallengeRepo) Delete(ctx context.Context, id uuid.UUID) error {
 
 func (r *ChallengeRepo) List(ctx context.Context, status *models.ChallengeStatus) ([]*models.Challenge, error) {
 	var queryBuilder strings.Builder
-	queryBuilder.WriteString(fmt.Sprintf("SELECT %s FROM challenges WHERE deleted_at IS NULL", challengeColumns))
+	fmt.Fprintf(&queryBuilder, "SELECT %s FROM challenges WHERE deleted_at IS NULL", challengeColumns)
 
 	args := []interface{}{}
 	if status != nil {

@@ -27,15 +27,8 @@ func NewAWSConfig(ctx context.Context, cfg *projectConfig.Config) (aws.Config, e
 			credentials.NewStaticCredentialsProvider("test", "test", ""),
 		))
 
-		// Endpoint felüldefiniálása
-		opts = append(opts, config.WithEndpointResolverWithOptions(
-			aws.EndpointResolverWithOptionsFunc(func(service, region string, options ...interface{}) (aws.Endpoint, error) {
-				return aws.Endpoint{
-					URL:           cfg.AWS.Endpoint,
-					SigningRegion: cfg.AWS.Region,
-				}, nil
-			}),
-		))
+		// Endpoint felüldefiniálása minden service-re
+		opts = append(opts, config.WithBaseEndpoint(cfg.AWS.Endpoint))
 	}
 
 	awsCfg, err := config.LoadDefaultConfig(ctx, opts...)

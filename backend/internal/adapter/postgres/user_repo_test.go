@@ -3,30 +3,20 @@ package postgres_test
 import (
 	"context"
 	"fmt"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/HeadTDev/fitchallenge/internal/adapter/postgres"
-	"github.com/HeadTDev/fitchallenge/internal/config"
 	"github.com/HeadTDev/fitchallenge/internal/domain"
 	"github.com/HeadTDev/fitchallenge/internal/domain/models"
+	"github.com/HeadTDev/fitchallenge/internal/testutil/pgtest"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestUserRepo(t *testing.T) {
-	if os.Getenv("DB_HOST") == "" {
-		t.Skip("Skipping integration test: DB_HOST not set")
-	}
-
 	ctx := context.Background()
-	cfg := config.LoadConfig()
-
-	pool, err := postgres.NewConnection(ctx, cfg)
-	require.NoError(t, err)
-	defer pool.Close()
+	pool := pgtest.NewPool(t)
 
 	repo := postgres.NewUserRepo(pool)
 
