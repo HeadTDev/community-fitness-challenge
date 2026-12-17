@@ -259,6 +259,8 @@ networks:
       config:
         # Fixed so the API can trust exactly nginx's address (TRUSTED_PROXIES).
         - subnet: 172.28.10.0/24
+          # Dynamic IPs come from the upper half only, so nginx's static .10 can't be taken.
+          ip_range: 172.28.10.128/25
   data-net:
     driver: bridge
     internal: true # Senior tipp: Az adatbázisok ne legyenek közvetlenül elérhetőek kívülről, csak proxy-n vagy bastion-on keresztül.
