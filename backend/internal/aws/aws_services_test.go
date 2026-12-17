@@ -20,7 +20,8 @@ func TestAWSServices(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	cfg := config.LoadConfig()
+	cfg, err := config.LoadConfig()
+	require.NoError(t, err)
 
 	awsCfg, err := fca.NewAWSConfig(ctx, cfg)
 	require.NoError(t, err)

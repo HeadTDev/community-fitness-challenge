@@ -30,7 +30,8 @@ func TestFullIntegration(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	cfg := config.LoadConfig()
+	cfg, err := config.LoadConfig()
+	require.NoError(t, err)
 
 	// 1. Test Database Pool
 	pool, err := postgres.NewConnection(ctx, cfg)

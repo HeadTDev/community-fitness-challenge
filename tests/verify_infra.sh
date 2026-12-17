@@ -117,8 +117,15 @@ fi
 # --- Phase 5: Security & Auth ---
 print_section "Phase 5: Security & Authentication (Day 9-11)"
 
+# Dev users are participants (SEC-01). Flows that create challenges promote their user to
+# creator directly in the DB; challenge creation checks the role stored there.
+promote_to_creator() {
+    psql "$DB_CONN" -q -c "UPDATE users SET role='creator' WHERE id='$1';" > /dev/null
+}
+
 AUTH_RESPONSE=$(curl -s -X POST "$API_URL/auth/register-dev")
 TOKEN=$(echo "$AUTH_RESPONSE" | jq -r '.data.access_token' || true)
+promote_to_creator "$(echo "$AUTH_RESPONSE" | jq -r '.data.user_id // empty')"
 
 if [[ "$TOKEN" != "null" ]] && [[ -n "$TOKEN" ]]; then
     report_status "Developer Auth Flow (Token Generation)" "PASS"
@@ -1025,6 +1032,7 @@ print_section "Phase 30: Backend End-to-End Flow (Day 33)"
 
 AUTH33_CREATOR=$(curl -s -X POST "$API_URL/auth/register-dev")
 TOKEN33_CREATOR=$(echo "$AUTH33_CREATOR" | jq -r '.data.access_token // empty')
+promote_to_creator "$(echo "$AUTH33_CREATOR" | jq -r '.data.user_id // empty')"
 AUTH33_JOINER=$(curl -s -X POST "$API_URL/auth/register-dev")
 TOKEN33_JOINER=$(echo "$AUTH33_JOINER" | jq -r '.data.access_token // empty')
 USER33_JOINER=$(echo "$AUTH33_JOINER" | jq -r '.data.user_id // empty')

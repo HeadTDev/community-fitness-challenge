@@ -17,7 +17,10 @@ func main() {
 	direction := flag.String("dir", "up", "Migration direction: up or down")
 	flag.Parse()
 
-	cfg := config.LoadConfig()
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		log.Fatalf("❌ Invalid configuration: %v", err)
+	}
 	dsn := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable",
 		cfg.DB.User, cfg.DB.Password, cfg.DB.Host, cfg.DB.Port, cfg.DB.Name)
 

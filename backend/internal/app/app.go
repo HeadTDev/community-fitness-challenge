@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"log/slog"
-	"time"
 
 	"github.com/HeadTDev/fitchallenge/internal/adapter/postgres"
 	adapterRedis "github.com/HeadTDev/fitchallenge/internal/adapter/redis"
@@ -49,7 +48,7 @@ func NewRouter(cfg *config.Config, logger *slog.Logger, ctx context.Context) (*g
 	}
 
 	// 2. Initialize JWT & AWS Clients
-	jwtManager := jwt.NewJWTManager(cfg.JWT.Secret, 15*time.Minute, 7*24*time.Hour)
+	jwtManager := jwt.NewJWTManager(cfg.JWT.Secret, cfg.JWT.AccessTTL, cfg.JWT.RefreshTTL)
 
 	awsCfg, err := aws.NewAWSConfig(ctx, cfg)
 	if err != nil {
@@ -75,7 +74,7 @@ func NewRouter(cfg *config.Config, logger *slog.Logger, ctx context.Context) (*g
 	leaderboardService := services.NewLeaderboardService(leaderboardRepo, leaderboardFallbackRepo, participationRepo, challengeRepo, logger)
 
 	// 5. Initialize Router
-	if config.IsProductionEnv(cfg.App.Env) {
+	if !cfg.IsLocal() {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
@@ -87,19 +86,19 @@ func NewRouter(cfg *config.Config, logger *slog.Logger, ctx context.Context) (*g
 
 	// Handlers
 	healthHandler := handler.NewHealthHandler(dbPool, redisNative)
-	authHandler := handler.NewAuthHandler(jwtManager, userRepo, cfg.App.Env)
+	authHandler := handler.NewAuthHandler(jwtManager, userRepo)
 	userHandler := handler.NewUserHandler(userRepo, s3Client)
 	challengeHandler := handler.NewChallengeHandler(challengeService, logService, leaderboardService)
 
 	// Register Routes
-	RegisterRoutes(r, cfg.App.Env, healthHandler, authHandler, userHandler, challengeHandler, jwtManager)
+	RegisterRoutes(r, cfg.App.EnableDevAuth, healthHandler, authHandler, userHandler, challengeHandler, jwtManager)
 
 	return r, cleanup, nil
 }
 
 func RegisterRoutes(
 	r *gin.Engine,
-	appEnv string,
+	enableDevAuth bool,
 	health *handler.HealthHandler,
 	auth *handler.AuthHandler,
 	user *handler.UserHandler,
@@ -113,7 +112,8 @@ func RegisterRoutes(
 	// Auth routes
 	authGroup := r.Group("/auth")
 	{
-		if !config.IsProductionEnv(appEnv) {
+		// Only with ENABLE_DEV_AUTH=true, which LoadConfig rejects in production.
+		if enableDevAuth {
 			authGroup.POST("/register-dev", auth.RegisterDev)
 		}
 		authGroup.POST("/refresh", auth.RefreshToken)

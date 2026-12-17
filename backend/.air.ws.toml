@@ -4,7 +4,7 @@ tmp_dir = "tmp"
 [build]
 cmd = "go build -o ./tmp/ws ./cmd/ws/main.go"
 bin = "tmp/ws"
-full_bin = "APP_ENV=dev ./tmp/ws"
+full_bin = "./tmp/ws"
 include_ext = ["go", "toml", "env", "yaml", "yml"]
 exclude_dir = ["assets", "tmp", "vendor", "test", "bin"]
 include_dir = []

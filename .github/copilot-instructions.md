@@ -25,7 +25,7 @@
 - PostgreSQL repositories implement soft delete via `deleted_at`; reads consistently filter `deleted_at IS NULL`.
 - Challenge participation logic keeps DB and Redis counters aligned: join/leave updates run in DB transactions first, then adjust Redis `challenge_count:%s`.
 - Integration tests are environment-gated (for example `DB_HOST` and `AWS_ENDPOINT_URL`) and are meant to run against the Docker/LocalStack stack.
-- `/auth/register-dev` is a development-only endpoint and is blocked when `APP_ENV=production`.
+- `/auth/register-dev` is a development-only endpoint: routed only with `ENABLE_DEV_AUTH=true` (rejected at startup in production) and it issues participant tokens.
 
 ## Integrated principal skill system
 - Full skill index is maintained in `.github/skills-registry.md`.

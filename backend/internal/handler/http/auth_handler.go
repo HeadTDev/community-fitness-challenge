@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/HeadTDev/fitchallenge/internal/config"
 	"github.com/HeadTDev/fitchallenge/internal/domain"
 	"github.com/HeadTDev/fitchallenge/internal/domain/models"
 	"github.com/HeadTDev/fitchallenge/internal/domain/repositories"
@@ -19,29 +18,21 @@ import (
 type AuthHandler struct {
 	jwtManager *jwt.JWTManager
 	repo       repositories.UserRepository
-	appEnv     string
 }
 
-func NewAuthHandler(jwtManager *jwt.JWTManager, repo repositories.UserRepository, appEnv string) *AuthHandler {
+func NewAuthHandler(jwtManager *jwt.JWTManager, repo repositories.UserRepository) *AuthHandler {
 	return &AuthHandler{
 		jwtManager: jwtManager,
 		repo:       repo,
-		appEnv:     appEnv,
 	}
 }
 
-// RegisterDev egy ideiglenes végpont a fejlesztéshez, ami azonnal ad egy tokent.
+// RegisterDev creates a throwaway participant user and returns its tokens. It is only routed
+// when ENABLE_DEV_AUTH=true; elevated roles come from the seed or SQL, never from this endpoint.
 func (h *AuthHandler) RegisterDev(c *gin.Context) {
-	// Biztonsági check: Produkcióban tilos!
-	if config.IsProductionEnv(h.appEnv) {
-		response.Error(c, http.StatusForbidden, "FORBIDDEN", "Development endpoint is disabled in production")
-		return
-	}
-
-	// Teszt user generálása
 	uID := uuid.New()
 	userID := uID.String()
-	role := string(models.RoleAdmin)
+	role := string(models.RoleParticipant)
 
 	// Persist user to DB so profile CRUD works
 	user := &models.User{
@@ -49,7 +40,7 @@ func (h *AuthHandler) RegisterDev(c *gin.Context) {
 		Email:       fmt.Sprintf("dev-%s@fitchallenge.local", userID[:8]),
 		DisplayName: stringPtr("Dev User"),
 		Timezone:    "UTC",
-		Role:        models.RoleAdmin,
+		Role:        models.RoleParticipant,
 		CreatedAt:   time.Now(),
 		UpdatedAt:   time.Now(),
 	}

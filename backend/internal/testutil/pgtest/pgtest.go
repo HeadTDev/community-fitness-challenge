@@ -36,7 +36,11 @@ func NewPool(t testing.TB) *pgxpool.Pool {
 	ctx := context.Background()
 
 	if os.Getenv("DB_HOST") != "" {
-		pool, err := postgres.NewConnection(ctx, config.LoadConfig())
+		cfg, err := config.LoadConfig()
+		if err != nil {
+			t.Fatalf("load config: %v", err)
+		}
+		pool, err := postgres.NewConnection(ctx, cfg)
 		if err != nil {
 			t.Fatalf("connect to DB_HOST database: %v", err)
 		}

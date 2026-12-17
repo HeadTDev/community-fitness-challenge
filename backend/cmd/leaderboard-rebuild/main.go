@@ -17,7 +17,10 @@ import (
 
 func main() {
 	ctx := context.Background()
-	cfg := config.LoadConfig()
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		log.Fatalf("❌ Invalid configuration: %v", err)
+	}
 
 	dbPool, err := postgres.NewConnection(ctx, cfg)
 	if err != nil {

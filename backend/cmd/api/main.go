@@ -16,7 +16,13 @@ import (
 
 func main() {
 	// 1. Load configuration
-	cfg := config.LoadConfig()
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		log.Fatalf("❌ Invalid configuration: %v", err)
+	}
+	if err := cfg.RequireJWTSecret(); err != nil {
+		log.Fatalf("❌ Invalid configuration: %v", err)
+	}
 
 	// 2. Initialize Structured Logging
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
